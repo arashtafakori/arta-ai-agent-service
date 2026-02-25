@@ -17,12 +17,15 @@ class SeederService {
   }
 
   async seedAiProviders(assetsPath, profileName) {
-    const jsonPath = path.join(assetsPath, 'ai-providers.json');
+    const dirPath = path.join(assetsPath, 'ai-providers');
     try {
-      const data = await fs.readFile(jsonPath, 'utf8');
-      const items = JSON.parse(data);
+      const files = await fs.readdir(dirPath);
+      console.log(`Found ${files.length} potential AI provider files.`);
+      for (const file of files) {
+        if (!file.endsWith('.json')) continue;
+        const data = await fs.readFile(path.join(dirPath, file), 'utf8');
+        const item = JSON.parse(data);
 
-      for (const item of items) {
         const existing = await AiProvider.findOne({ name: item.name });
         if (!existing) {
           await AiProvider.create({
@@ -32,6 +35,9 @@ class SeederService {
             isEnabled: item.isEnabled,
             order: item.order
           });
+          console.log(`Seeded AI Provider: ${item.name}`);
+        } else {
+          console.log(`Skipped existing AI Provider: ${item.name}`);
         }
       }
     } catch (err) {
@@ -46,7 +52,7 @@ class SeederService {
       for (const file of files) {
         if (!file.endsWith('.json')) continue;
         const raw = await fs.readFile(path.join(dirPath, file), 'utf8');
-        const json = JSON.parse(this.stripComments(raw));
+        const json = JSON.parse(raw);
 
         const existing = await ChatOption.findOne({ name: json.name });
         if (!existing) {
@@ -59,6 +65,9 @@ class SeederService {
             payload: JSON.stringify(payload),
             profile: profileName
           });
+          console.log(`Seeded Chat Option: ${json.name}`);
+        } else {
+          console.log(`Skipped existing Chat Option: ${json.name}`);
         }
       }
     } catch (err) {
@@ -73,7 +82,7 @@ class SeederService {
       for (const file of files) {
         if (!file.endsWith('.json')) continue;
         const raw = await fs.readFile(path.join(dirPath, file), 'utf8');
-        const json = JSON.parse(this.stripComments(raw));
+        const json = JSON.parse(raw);
 
         const existing = await ConversationProfile.findOne({ name: json.name });
         if (!existing) {
@@ -85,6 +94,9 @@ class SeederService {
             payload: JSON.stringify(payload),
             profile: profileName
           });
+          console.log(`Seeded Conversation Profile: ${json.name}`);
+        } else {
+          console.log(`Skipped existing Conversation Profile: ${json.name}`);
         }
       }
     } catch (err) {
@@ -111,6 +123,7 @@ class SeederService {
             description: categoryData.description || json.description,
             builtIn: categoryData.builtIn || json.builtIn || false
           });
+          console.log(`Created Action Category: ${categoryName}`);
         }
 
         const actions = json.actions || json.objects || (json.setup ? [json.setup] : []);
@@ -125,16 +138,15 @@ class SeederService {
               objects: JSON.stringify(actionSeed.nodes || actionSeed.objects || []),
               layouts: JSON.stringify(actionSeed.layouts || {})
             });
+            console.log(`Seeded Action: ${actionName} in category ${categoryName}`);
+          } else {
+            console.log(`Skipped existing Action: ${actionName} in category ${categoryName}`);
           }
         }
       }
     } catch (err) {
       console.error('Actions seeding error:', err.message);
     }
-  }
-
-  stripComments(content) {
-    return content.replace(/\/\/.*/g, '');
   }
 }
 

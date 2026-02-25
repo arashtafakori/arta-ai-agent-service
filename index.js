@@ -6,6 +6,7 @@ const morgan = require('morgan');
 const { responseWrapper } = require('./src/middleware/response');
 const errorHandler = require('./src/middleware/errorHandler');
 const { authMiddleware } = require('./src/middleware/auth');
+const seederService = require('./src/services/seederService');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -24,7 +25,16 @@ app.get('/health', (req, res) => {
 // MongoDB Connection
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/arta';
 mongoose.connect(MONGODB_URI)
-  .then(() => console.log('Connected to MongoDB'))
+  .then(async () => {
+    console.log('Connected to MongoDB');
+    // Auto-seed on startup
+    try {
+      await seederService.seed();
+      console.log('Auto-seeding completed');
+    } catch (err) {
+      console.error('Auto-seeding failed:', err.message);
+    }
+  })
   .catch(err => console.error('MongoDB connection error:', err));
 
 // Protected routes (require JWT from arta-identity-service)
