@@ -1,0 +1,30 @@
+{
+  "provider": "Deepseek",
+  "name": "may deepseek provider",
+  "isEnabled": true,
+  "order": 2,
+  "configuration": {
+    "promptBased": true,
+    "useEnabledFallbackImageModelIfNeeded": false,
+    "useEnabledFallbackAudioModelIfNeeded": false,
+    "apiKey": null,
+    "models": [
+      {
+        "modelType": "Text Generation",
+        "modelName": "Deepseek Chat",
+        "modelVersion": "deepseek-chat",
+        "description": "",
+        "isEnabled": true,
+        "order": 0
+      },
+      {
+        "modelType": "Text Generation",
+        "modelName": "Deepseek Reasoner",
+        "modelVersion": "deepseek-reasoner",
+        "description": "",
+        "isEnabled": true,
+        "order": 1
+      }
+    ]
+  }
+}

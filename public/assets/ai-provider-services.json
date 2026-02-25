@@ -1,22 +1,22 @@
 [
   {
     "provider": "Gemini",
-    "iconPath": "assets/ai-provider-icons/gemini.png"
+    "iconPath": "assets/ai-providers-icons/gemini.png"
   },
   {
     "provider": "Deepseek",
-    "iconPath": "assets/ai-provider-icons/deepseek.png"
+    "iconPath": "assets/ai-providers-icons/deepseek.png"
   },
   {
     "provider": "GoogleCloud Project",
-    "iconPath": "assets/ai-provider-icons/googlecloud_project.png"
+    "iconPath": "assets/ai-providers-icons/googlecloud_project.png"
   },
   {
     "provider": "GoogleCloud VertexAI",
-    "iconPath": "assets/ai-provider-icons/googlecloud_vertex_ai.png"
+    "iconPath": "assets/ai-providers-icons/googlecloud_vertex_ai.png"
   },
   {
     "provider": "GoogleCloud TextToSpeech",
-    "iconPath": "assets/ai-provider-icons/googlecloud_text_to_speech.png"
+    "iconPath": "assets/ai-providers-icons/googlecloud_text_to_speech.png"
   }
 ]

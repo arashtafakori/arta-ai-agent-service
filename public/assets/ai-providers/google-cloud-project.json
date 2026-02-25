@@ -1,0 +1,15 @@
+{
+  "provider": "GoogleCloud Project",
+  "name": "my googlecloud project provider",
+  "isEnabled": true,
+  "order": 0,
+  "configuration": {
+    "promptBased": false,
+    "projectId": "",
+    "location": "us-central1",
+    "serviceAccount": {
+      "jsonPath": "./files/"
+    },
+    "mediareferences": ""
+  }
+}

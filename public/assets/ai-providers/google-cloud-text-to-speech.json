@@ -1,0 +1,23 @@
+{
+  "provider": "GoogleCloud TextToSpeech",
+  "name": "my googlecloud texttospeech provider",
+  "isEnabled": true,
+  "order": 4,
+  "configuration": {
+    "basedOnApiKey": true,
+    "apiKey": null,
+    "googleCloudProjectServiceId": null,
+    "promptBased": true,
+    "voices": [
+      {
+        "language": "English (India)",
+        "voiceType": "Premium",
+        "languageCode": "en-IN",
+        "voiceName": "en-IN-Chirp3-HD-Kore",
+        "ssmlGender": "FEMALE",
+        "isEnabled": true,
+        "order": 0
+      }
+    ]
+  }
+}

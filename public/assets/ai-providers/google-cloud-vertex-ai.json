@@ -1,0 +1,41 @@
+{
+  "provider": "GoogleCloud VertexAI",
+  "name": "my googlecloud vertexai provider",
+  "isEnabled": true,
+  "order": 3,
+  "configuration": {
+    "basedOnApiKey": true,
+    "apiKey": null,
+    "googleCloudProjectServiceId": null,
+    "promptBased": true,
+    "models": [
+      {
+        "modelType": "Image Generation",
+        "modelName": "Imagen 4 Ultra for Image Generation",
+        "modelId": "publishers/google/models/imagen-4.0-ultra-generate-001",
+        "modelVersion": "google/imagen-4.0-ultra-generate-001",
+        "description": "Price $0.06\nImagen 4 for Image Generation brings Google's advanced text-to-image technology to application developers. Imagen boasts a variety of image generation features to help organizations create images that match their specific brand requirements with the same enterprise-grade reliability and governance you're used to with Imagen.\nhttps://console.cloud.google.com/vertex-ai/publishers/google/model-garden/imagen-4.0-ultra-generate-001",
+        "isEnabled": true,
+        "order": 0
+      },
+      {
+        "modelType": "Image Generation",
+        "modelName": "Imagen 4 for Image Generation",
+        "modelId": "publishers/google/models/imagen-4.0-generate-001",
+        "modelVersion": "google/imagen-4.0-generate-001",
+        "description": "Price $0.04\nImagen 4 for Image Generation brings Google's advanced text-to-image technology to application developers. Imagen boasts a variety of image generation features to help organizations create images that match their specific brand requirements with the same enterprise-grade reliability and governance you're used to with Imagen.\nhttps://console.cloud.google.com/vertex-ai/publishers/google/model-garden/imagen-4.0-generate-001",
+        "isEnabled": true,
+        "order": 1
+      },
+      {
+        "modelType": "Image Generation",
+        "modelName": "Imagen 4 Fast for Image Generation",
+        "modelId": "publishers/google/models/imagen-4.0-fast-generate-001",
+        "modelVersion": "google/imagen-4.0-fast-generate-001",
+        "description": "Price $0.02\nImagen 4 for Image Generation brings Google's advanced text-to-image technology to application developers. Imagen boasts a variety of image generation features to help organizations create images that match their specific brand requirements with the same enterprise-grade reliability and governance you're used to with Imagen.\nhttps://console.cloud.google.com/vertex-ai/publishers/google/model-garden/imagen-4.0-fast-generate-001",
+        "isEnabled": true,
+        "order": 2
+      }
+    ]
+  }
+}
