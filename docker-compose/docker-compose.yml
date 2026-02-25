@@ -26,9 +26,7 @@ services:
     container_name: arta-ai-agent-node-api
     environment:
       PORT: 3001
-      MONGODB_URI: ${MONGODB_URI:-mongodb://myuser:mypass@mongo:27017/arta?authSource=admin}
-      AI_API_KEY: ${AI_API_KEY}
-      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY}
+      MONGODB_URI: ${MONGODB_URI:-mongodb://myuser:mypass@ai-agent-mongo:27017/ai-agent-database?authSource=admin}
       NODE_ENV: production
     ports:
       - "3001:3001"
