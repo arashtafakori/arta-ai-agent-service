@@ -5,6 +5,7 @@ const cors = require('cors');
 const morgan = require('morgan');
 const { responseWrapper } = require('./src/middleware/response');
 const errorHandler = require('./src/middleware/errorHandler');
+const { authMiddleware } = require('./src/middleware/auth');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -15,11 +16,19 @@ app.use(express.json());
 app.use(morgan('dev'));
 app.use(responseWrapper);
 
+// Public routes (no auth)
+app.get('/health', (req, res) => {
+  res.success({ status: 'UP' });
+});
+
 // MongoDB Connection
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/arta';
 mongoose.connect(MONGODB_URI)
   .then(() => console.log('Connected to MongoDB'))
   .catch(err => console.error('MongoDB connection error:', err));
+
+// Protected routes (require JWT from arta-identity-service)
+app.use(authMiddleware);
 
 // Routes
 app.use('/chat', require('./src/routes/compatibilityRoutes.js'));
@@ -35,10 +44,6 @@ app.use('/api/ActionActivities', require('./src/routes/actionActivitiesRoutes.js
 app.use('/api/Seeding', require('./src/routes/seedingRoutes.js'));
 app.use('/api/actions/:actionId/api-services', require('./src/routes/apiServiceRoutes.js'));
 app.use('/api/actions/:actionId/api-services/:apiServiceId/api-endpoints', require('./src/routes/apiEndpointRoutes.js'));
-
-app.get('/health', (req, res) => {
-  res.success({ status: 'UP' });
-});
 
 // Error Handling
 app.use(errorHandler);

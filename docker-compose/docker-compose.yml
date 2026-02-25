@@ -28,8 +28,15 @@ services:
       PORT: 3001
       MONGODB_URI: ${MONGODB_URI:-mongodb://myuser:mypass@ai-agent-mongo:27017/ai-agent-database?authSource=admin}
       NODE_ENV: production
+      # Identity service/Authorization
+      DISABLE_AUTH: ${DISABLE_AUTH:-false}
+      IDENTITY_AUTHORITY: ${IDENTITY_AUTHORITY:-http://arta-identity:10090}
+      IDENTITY_AUDIENCES: ${IDENTITY_AUDIENCES:-arta-ai-agent-service,arta-baas}
+      IDENTITY_SIGNING_KEY: ${IDENTITY_SIGNING_KEY:-}
     ports:
       - "3001:3001"
+      - "9229:9229"
+    command: node --inspect=0.0.0.0:9229 index.js
     depends_on:
       mongo:
         condition: service_healthy

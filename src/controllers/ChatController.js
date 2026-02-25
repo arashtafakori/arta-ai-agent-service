@@ -18,7 +18,6 @@ class ChatController {
     }
 
     try {
-      // For now, userId is hardcoded or should come from auth middleware
       const userId = req.user?.id || 'default-user';
 
       const response = await aiChatService.chatAsync({
