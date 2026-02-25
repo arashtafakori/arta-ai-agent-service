@@ -33,7 +33,7 @@ class GenericController {
 
   async update(req, res) {
     try {
-      const item = await this.model.findByIdAndUpdate(req.params.id, req.body, { new: true });
+      const item = await this.model.findByIdAndUpdate(req.params.id, req.body, { returnDocument: 'after' });
       if (!item) return res.error('NotFound', 'Item not found', 404);
       res.success(item);
     } catch (error) {

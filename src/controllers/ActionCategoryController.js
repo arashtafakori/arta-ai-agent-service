@@ -45,7 +45,7 @@ class ActionCategoryController extends GenericController {
         builtIn,
         objects: nodes || objects,
         layouts
-      }, { new: true });
+      }, { returnDocument: 'after' });
       if (!action) return res.error('NotFound', 'Action not found', 404);
       res.success(action);
     } catch (error) {

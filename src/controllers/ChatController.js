@@ -60,7 +60,7 @@ class ChatController {
         conversationProfileId,
         providerId,
         modelId
-      }, { new: true });
+      }, { returnDocument: 'after' });
 
       if (!chat) return res.error('NotFound', 'Chat not found', 404);
       res.success(chat);

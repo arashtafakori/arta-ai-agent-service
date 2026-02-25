@@ -3,7 +3,7 @@ version: '3.8'
 name: arta-ai-agent-service
 
 services:
-  mongo:
+  ai-agent-mongo:
     image: mongo:7
     container_name: arta-ai-agent-mongo
     environment:
@@ -25,8 +25,8 @@ services:
       dockerfile: Dockerfile
     container_name: arta-ai-agent-api
     environment:
-      PORT: 3001
-      MONGODB_URI: ${MONGODB_URI:-mongodb://myuser:mypass@ai-agent-mongo:27017/ai-agent-database?authSource=admin}
+      PORT: 10022
+      MONGODB_URI: ${MONGODB_URI:-mongodb://myuser:mypass@ai-agent-mongo:27017/arta?authSource=admin}
       NODE_ENV: production
       # Identity service/Authorization
       DISABLE_AUTH: ${DISABLE_AUTH:-false}
@@ -34,11 +34,11 @@ services:
       IDENTITY_AUDIENCES: ${IDENTITY_AUDIENCES:-arta-ai-agent-service,arta-baas}
       IDENTITY_SIGNING_KEY: ${IDENTITY_SIGNING_KEY:-}
     ports:
-      - "3001:3001"
+      - "10022:10022"
       - "9229:9229"
     command: node --inspect=0.0.0.0:9229 index.js
     depends_on:
-      mongo:
+      ai-agent-mongo:
         condition: service_healthy
 
 networks:

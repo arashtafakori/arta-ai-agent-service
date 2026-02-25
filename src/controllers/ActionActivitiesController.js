@@ -13,7 +13,7 @@ class ActionActivitiesController extends GenericController {
       const activity = await ActionActivity.findByIdAndUpdate(id, {
         setup,
         cachedPreferences
-      }, { new: true });
+      }, { returnDocument: 'after' });
       if (!activity) return res.error('NotFound', 'Activity not found', 404);
       res.success(activity);
     } catch (error) {
@@ -24,7 +24,7 @@ class ActionActivitiesController extends GenericController {
   async run(req, res) {
     const { id } = req.params;
     try {
-      const activity = await ActionActivity.findByIdAndUpdate(id, { status: 'Running' }, { new: true });
+      const activity = await ActionActivity.findByIdAndUpdate(id, { status: 'Running' }, { returnDocument: 'after' });
       res.success({ message: 'Activity started', activity });
     } catch (error) {
       res.error('DatabaseError', error.message, 500);
@@ -34,7 +34,7 @@ class ActionActivitiesController extends GenericController {
   async stop(req, res) {
     const { id } = req.params;
     try {
-      const activity = await ActionActivity.findByIdAndUpdate(id, { status: 'Stopped' }, { new: true });
+      const activity = await ActionActivity.findByIdAndUpdate(id, { status: 'Stopped' }, { returnDocument: 'after' });
       res.success({ message: 'Activity stopped', activity });
     } catch (error) {
       res.error('DatabaseError', error.message, 500);
@@ -44,7 +44,7 @@ class ActionActivitiesController extends GenericController {
   async pause(req, res) {
     const { id } = req.params;
     try {
-      const activity = await ActionActivity.findByIdAndUpdate(id, { status: 'Paused' }, { new: true });
+      const activity = await ActionActivity.findByIdAndUpdate(id, { status: 'Paused' }, { returnDocument: 'after' });
       res.success({ message: 'Activity paused', activity });
     } catch (error) {
       res.error('DatabaseError', error.message, 500);
@@ -54,7 +54,7 @@ class ActionActivitiesController extends GenericController {
   async resume(req, res) {
     const { id } = req.params;
     try {
-      const activity = await ActionActivity.findByIdAndUpdate(id, { status: 'Running' }, { new: true });
+      const activity = await ActionActivity.findByIdAndUpdate(id, { status: 'Running' }, { returnDocument: 'after' });
       res.success({ message: 'Activity resumed', activity });
     } catch (error) {
       res.error('DatabaseError', error.message, 500);
