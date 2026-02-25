@@ -1,0 +1,44 @@
+version: '3.8'
+
+name: arta-ai-agent-node-service
+
+services:
+  mongo:
+    image: mongo:7
+    container_name: arta-ai-agent-node-mongo
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-myuser}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:-mypass}
+    ports:
+      - "27019:27017"
+    volumes:
+      - mongodata-arta-ai-agent-node:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ../
+      dockerfile: Dockerfile
+    container_name: arta-ai-agent-node-api
+    environment:
+      PORT: 3001
+      MONGODB_URI: ${MONGODB_URI:-mongodb://myuser:mypass@mongo:27017/arta?authSource=admin}
+      AI_API_KEY: ${AI_API_KEY}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY}
+      NODE_ENV: production
+    ports:
+      - "3001:3001"
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+networks:
+  default:
+    name: arta
+
+volumes:
+  mongodata-arta-ai-agent-node:

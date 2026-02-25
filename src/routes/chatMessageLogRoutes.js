@@ -1,0 +1,8 @@
+const express = require('express');
+const router = express.Router();
+const chatMessageLogController = require('../controllers/ChatMessageLogController');
+
+router.get('/', chatMessageLogController.getLogsBySession.bind(chatMessageLogController));
+router.get('/:id', chatMessageLogController.getById.bind(chatMessageLogController));
+
+module.exports = router;

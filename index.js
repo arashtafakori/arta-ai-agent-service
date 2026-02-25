@@ -1,0 +1,48 @@
+require('dotenv').config();
+const express = require('express');
+const mongoose = require('mongoose');
+const cors = require('cors');
+const morgan = require('morgan');
+const { responseWrapper } = require('./src/middleware/response');
+const errorHandler = require('./src/middleware/errorHandler');
+
+const app = express();
+const PORT = process.env.PORT || 3001;
+
+// Middleware
+app.use(cors());
+app.use(express.json());
+app.use(morgan('dev'));
+app.use(responseWrapper);
+
+// MongoDB Connection
+const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/arta';
+mongoose.connect(MONGODB_URI)
+  .then(() => console.log('Connected to MongoDB'))
+  .catch(err => console.error('MongoDB connection error:', err));
+
+// Routes
+app.use('/chat', require('./src/routes/compatibilityRoutes.js'));
+app.use('/api/Chat', require('./src/routes/chatRoutes.js'));
+app.use('/api/Chat/logs', require('./src/routes/chatMessageLogRoutes.js'));
+app.use('/api/v1/chat-sessions', require('./src/routes/chatSessionRoutes.js'));
+app.use('/api/v1/chat-options', require('./src/routes/chatOptionRoutes.js'));
+app.use('/api/v1/conversation-profiles', require('./src/routes/conversationProfileRoutes.js'));
+app.use('/api/v1/constraints', require('./src/routes/constraintsRoutes.js'));
+app.use('/api/v1/ai-providers', require('./src/routes/aiProviderRoutes.js'));
+app.use('/api/ActionCategory', require('./src/routes/actionCategoryRoutes.js'));
+app.use('/api/ActionActivities', require('./src/routes/actionActivitiesRoutes.js'));
+app.use('/api/Seeding', require('./src/routes/seedingRoutes.js'));
+app.use('/api/actions/:actionId/api-services', require('./src/routes/apiServiceRoutes.js'));
+app.use('/api/actions/:actionId/api-services/:apiServiceId/api-endpoints', require('./src/routes/apiEndpointRoutes.js'));
+
+app.get('/health', (req, res) => {
+  res.success({ status: 'UP' });
+});
+
+// Error Handling
+app.use(errorHandler);
+
+app.listen(PORT, () => {
+  console.log(`Server is running on port ${PORT}`);
+});
