@@ -16,6 +16,17 @@ class ChatMessageLogController extends GenericController {
       res.error('DatabaseError', error.message, 500);
     }
   }
+
+  async getLogsByMessageId(req, res) {
+    const { messageId } = req.params;
+    try {
+      const logs = await ChatMessageLog.find({ messageId })
+        .sort({ createdAt: -1 });
+      res.success(logs);
+    } catch (error) {
+      res.error('DatabaseError', error.message, 500);
+    }
+  }
 }
 
 module.exports = new ChatMessageLogController();

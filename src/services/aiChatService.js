@@ -48,6 +48,7 @@ class AiChatService {
     // Create Request Log
     const requestLog = await ChatMessageLog.create({
       chatSessionId: chatSessionId || 'none',
+      messageId: messageId || undefined,
       userId,
       providerId: aiProviderId,
       providerName: providerNameForLog,
