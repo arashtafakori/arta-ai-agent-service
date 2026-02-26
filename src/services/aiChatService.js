@@ -1,5 +1,4 @@
 const { ProviderFactory } = require('../factory');
-const ChatSession = require('../models/ChatSession');
 const ChatMessageLog = require('../models/ChatMessageLog');
 const AiProvider = require('../models/AiProvider');
 const { nanoid } = require('nanoid');
@@ -105,28 +104,8 @@ class AiChatService {
         // TODO: Fill tokens if provider returns them
       });
 
-      // Update session if exists
-      if (chatSessionId) {
-        const session = await ChatSession.findById(chatSessionId);
-        if (session) {
-          const userContent = (prompt != null && typeof prompt === 'string') ? prompt : String(prompt ?? '');
-          const aiContent = (response.content != null && typeof response.content === 'string') ? response.content : String(response.content ?? '');
-          session.messages.push({
-            userId,
-            chatSessionId,
-            sender: 'User',
-            content: userContent,
-          });
-          session.messages.push({
-            userId,
-            chatSessionId,
-            sender: 'AI',
-            content: aiContent,
-            logId: responseLog._id
-          });
-          await session.save();
-        }
-      }
+      // Note: Session messages are managed by the client (Flutter) via addMessage API.
+      // The client adds the user message before calling chat, and the AI response after.
 
       return {
         content: response.content,
