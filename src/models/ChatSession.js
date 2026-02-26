@@ -48,10 +48,9 @@ const ChatSessionSchema = new mongoose.Schema({
   }
 });
 
-// Update versionId on save
-ChatSessionSchema.pre('save', function(next) {
+// Update versionId on save (Mongoose 9+ no longer passes next as function)
+ChatSessionSchema.pre('save', function() {
   this.versionId = nanoid();
-  next();
 });
 
 module.exports = mongoose.model('ChatSession', ChatSessionSchema);

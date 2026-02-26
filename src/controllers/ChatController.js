@@ -1,8 +1,20 @@
 const aiChatService = require('../services/aiChatService');
 const ChatSession = require('../models/ChatSession');
 const Chat = require('../models/Chat');
+const AiProvider = require('../models/AiProvider');
 
 class ChatController {
+  async getConfiguration(req, res) {
+    const { agentId } = req.params;
+
+    try {
+      const provider = await AiProvider.findById(agentId);
+      if (!provider) return res.error('NotFound', 'AI provider not found', 404);
+      res.success({ configuration: provider.configuration ?? '' });
+    } catch (error) {
+      res.error('DatabaseError', error.message, 500);
+    }
+  }
   async chat(req, res) {
     const {
       prompt,

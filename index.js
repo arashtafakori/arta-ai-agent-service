@@ -59,6 +59,7 @@ app.use(authMiddleware);
 // Routes
 app.use('/chat', require('./src/routes/compatibilityRoutes.js'));
 app.use('/api/Chat', require('./src/routes/chatRoutes.js'));
+app.use('/api/chat', require('./src/routes/chatRoutes.js')); // lowercase alias for frontend compatibility
 app.use('/api/Chat/logs', require('./src/routes/chatMessageLogRoutes.js'));
 app.use('/api/v1/chat-sessions', require('./src/routes/chatSessionRoutes.js'));
 app.use('/api/v1/chat-options', require('./src/routes/chatOptionRoutes.js'));
