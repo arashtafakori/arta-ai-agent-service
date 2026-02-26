@@ -1,5 +1,6 @@
 require('dotenv').config();
 const express = require('express');
+const path = require('path');
 const mongoose = require('mongoose');
 const cors = require('cors');
 const morgan = require('morgan');
@@ -16,6 +17,9 @@ app.use(cors());
 app.use(express.json());
 app.use(morgan('dev'));
 app.use(responseWrapper);
+
+// Static files (public assets: icons, etc.) - before auth so icons load without token
+app.use(express.static(path.join(__dirname, 'public')));
 
 // Public routes (no auth)
 app.get('/health', (req, res) => {
