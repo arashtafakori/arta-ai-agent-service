@@ -39,6 +39,23 @@ class ChatSessionController extends GenericController {
     }
   }
 
+  async updateTitle(req, res) {
+    const { id, title } = req.body;
+    if (!id) return res.error('ValidationError', 'id is required', 400);
+
+    try {
+      const session = await ChatSession.findByIdAndUpdate(
+        id,
+        { title: title ?? '' },
+        { returnDocument: 'after' }
+      );
+      if (!session) return res.error('NotFound', 'Session not found', 404);
+      res.success(session);
+    } catch (error) {
+      res.error('DatabaseError', error.message, 500);
+    }
+  }
+
   async addMessage(req, res) {
     const { chatSessionId } = req.params;
     const { sender, content, isError, errorDetails, logId } = req.body;

@@ -6,7 +6,7 @@ const ChatMessageSchema = new mongoose.Schema({
   userId: { type: String, required: true },
   chatSessionId: { type: String, required: true },
   sender: { type: String, enum: ['User', 'AI'], required: true },
-  content: { type: String, required: true },
+  content: { type: String, default: '', set: (v) => (v != null && typeof v === 'string') ? v : '' },
   sentAt: { type: Date, default: Date.now },
   isError: { type: Boolean, default: false },
   errorDetails: { type: String },
@@ -51,6 +51,17 @@ const ChatSessionSchema = new mongoose.Schema({
 // Update versionId on save (Mongoose 9+ no longer passes next as function)
 ChatSessionSchema.pre('save', function() {
   this.versionId = nanoid();
+});
+
+// Sanitize message content BEFORE validation (pre('validate') runs before validators)
+ChatSessionSchema.pre('validate', function() {
+  if (this.messages && Array.isArray(this.messages)) {
+    this.messages.forEach((msg) => {
+      if (msg.content == null || typeof msg.content !== 'string') {
+        msg.content = '';
+      }
+    });
+  }
 });
 
 module.exports = mongoose.model('ChatSession', ChatSessionSchema);
