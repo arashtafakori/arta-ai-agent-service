@@ -97,6 +97,13 @@ class AiChatService {
 
       const duration = Date.now() - startTime;
 
+      // Update request log with raw body (providers return rawRequest after the call)
+      if (response.rawRequest) {
+        await ChatMessageLog.findByIdAndUpdate(requestLog._id, {
+          rawBodyRequest: response.rawRequest,
+        });
+      }
+
       // Create Response Log (use resolved model info for correct display)
       const responseLog = await ChatMessageLog.create({
         chatSessionId: chatSessionId || 'none',
@@ -108,10 +115,15 @@ class AiChatService {
         modelVersion: resolvedModelVersion,
         messageType: 'Response',
         parentLogId: requestLog._id,
+        chatMessageLogRefId: requestLog._id,
         isSuccessful: true,
         resultContent: response.content,
         executionDurationMs: duration,
-        // TODO: Fill tokens if provider returns them
+        inputTokens: response.inputTokens,
+        outputTokens: response.outputTokens,
+        totalTokens: response.totalTokens,
+        rawBodyRequest: response.rawRequest,
+        rawBodyResponse: response.rawResponse,
       });
 
       // Note: Session messages are managed by the client (Flutter) via addMessage API.
