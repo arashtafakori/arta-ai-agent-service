@@ -84,7 +84,7 @@ class SeederService {
         const raw = await fs.readFile(path.join(dirPath, file), 'utf8');
         const json = JSON.parse(raw);
 
-        const existing = await ConversationProfile.findOne({ name: json.name });
+        const existing = await ConversationProfile.findOne({ name: json.name, profile: profileName });
         if (!existing) {
           const { name, enabled, description, ...payload } = json;
           await ConversationProfile.create({

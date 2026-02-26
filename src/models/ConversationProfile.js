@@ -15,6 +15,19 @@ const ConversationProfileSchema = new mongoose.Schema({
       ret.id = ret._id;
       delete ret._id;
       delete ret.__v;
+
+      // Merge parsed payload into response so frontend gets identity, localization, etc. at top level
+      if (ret.payload) {
+        try {
+          const parsed = typeof ret.payload === 'string' ? JSON.parse(ret.payload) : ret.payload;
+          Object.assign(ret, parsed);
+        } catch (_) { /* keep payload as-is if invalid */ }
+        delete ret.payload; // Frontend expects merged structure, not raw string
+      }
+
+      // Alias isEnabled as enabled for frontend compatibility
+      ret.enabled = ret.isEnabled;
+
       return ret;
     }
   }
