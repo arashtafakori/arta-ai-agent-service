@@ -33,8 +33,8 @@ class ChatController {
       const userId = req.user?.id || 'default-user';
 
       const response = await aiChatService.chatAsync({
-        aiProviderId: aiProviderId || 'gemini', // Fallback
-        modelId: modelId || 'gemini-1.5-flash', // Fallback
+        aiProviderId: aiProviderId || 'gemini', // Fallback only when provider missing
+        modelId: modelId || undefined, // Do not use provider-agnostic fallback; aiChatService resolves from provider config when empty
         prompt,
         chatSessionId,
         userId,

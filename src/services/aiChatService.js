@@ -45,40 +45,49 @@ class AiChatService {
     
     const providerNameForLog = aiProviderRecord?.name || aiProviderRecord?.provider || aiProviderId;
 
-    // Create Request Log
+    // Resolve model display name and version from provider config (for logs and API call).
+    // modelId from frontend can be a config model id (nanoid/timestamp) or the API model name (e.g. deepseek-chat)
+    const effectiveModelId = modelId || '';
+    let resolvedModelName = effectiveModelId;
+    let resolvedModelVersion = effectiveModelId;
+    let apiModelName = effectiveModelId;
+    if (aiProviderRecord?.configuration) {
+      const config = typeof aiProviderRecord.configuration === 'string'
+        ? JSON.parse(aiProviderRecord.configuration)
+        : aiProviderRecord.configuration;
+      const models = (config?.models || []).filter(m => m.isEnabled !== false);
+      const match = models.find(m => m.id === effectiveModelId || m.modelVersion === effectiveModelId || m.modelId === effectiveModelId);
+      if (match) {
+        resolvedModelName = match.modelName || match.modelId || match.modelVersion || effectiveModelId;
+        resolvedModelVersion = match.modelVersion || match.modelId || effectiveModelId;
+        apiModelName = match.modelId || match.modelVersion || effectiveModelId;
+      } else if (models.length > 0 && (!effectiveModelId || /^\d+$/.test(effectiveModelId))) {
+        // modelId is empty or a numeric id (timestamp) - use first enabled model from this provider
+        const first = models[0];
+        resolvedModelName = first.modelName || first.modelId || first.modelVersion || effectiveModelId;
+        resolvedModelVersion = first.modelVersion || first.modelId || effectiveModelId;
+        apiModelName = first.modelId || first.modelVersion || effectiveModelId;
+      }
+    }
+
+    // Create Request Log (use resolved model info so logs show correct provider model)
     const requestLog = await ChatMessageLog.create({
       chatSessionId: chatSessionId || 'none',
       messageId: messageId || undefined,
       userId,
       providerId: aiProviderId,
       providerName: providerNameForLog,
-      modelId: modelId,
-      modelName: modelId, // Simplified for now
-      modelVersion: modelId,
+      modelId: effectiveModelId || resolvedModelVersion,
+      modelName: resolvedModelName,
+      modelVersion: resolvedModelVersion,
       systemMessage,
       userMessage: prompt,
       messageType: 'Request',
     });
 
     try {
-      // Resolve model name: modelId from frontend can be a config model id (nanoid/timestamp) or the API model name (e.g. deepseek-chat)
-      let modelName = modelId;
-      if (aiProviderRecord?.configuration) {
-        const config = typeof aiProviderRecord.configuration === 'string'
-          ? JSON.parse(aiProviderRecord.configuration)
-          : aiProviderRecord.configuration;
-        const models = (config?.models || []).filter(m => m.isEnabled !== false);
-        const match = models.find(m => m.id === modelId || m.modelVersion === modelId || m.modelId === modelId);
-        if (match) {
-          modelName = match.modelId || match.modelVersion || modelId;
-        } else if (models.length > 0 && (!modelId || /^\d+$/.test(modelId))) {
-          // modelId is empty or a numeric id (timestamp) - use first enabled model
-          modelName = models[0].modelId || models[0].modelVersion || modelId;
-        }
-      }
-
       const response = await provider.chat({
-        modelName,
+        modelName: apiModelName,
         configuration,
         prompt,
         systemMessage,
@@ -88,15 +97,15 @@ class AiChatService {
 
       const duration = Date.now() - startTime;
 
-      // Create Response Log
+      // Create Response Log (use resolved model info for correct display)
       const responseLog = await ChatMessageLog.create({
         chatSessionId: chatSessionId || 'none',
         userId,
         providerId: aiProviderId,
         providerName: providerNameForLog,
-        modelId: modelId,
-        modelName: modelId,
-        modelVersion: modelId,
+        modelId: effectiveModelId || resolvedModelVersion,
+        modelName: resolvedModelName,
+        modelVersion: resolvedModelVersion,
         messageType: 'Response',
         parentLogId: requestLog._id,
         isSuccessful: true,
@@ -123,9 +132,9 @@ class AiChatService {
         userId,
         providerId: aiProviderId,
         providerName: providerNameForLog,
-        modelId: modelId,
-        modelName: modelId,
-        modelVersion: modelId,
+        modelId: effectiveModelId || resolvedModelVersion,
+        modelName: resolvedModelName,
+        modelVersion: resolvedModelVersion,
         messageType: 'Response',
         parentLogId: requestLog._id,
         isSuccessful: false,
