@@ -1,5 +1,7 @@
 require('dotenv').config();
 const express = require('express');
+const fs = require('fs');
+const path = require('path');
 const mongoose = require('mongoose');
 const cors = require('cors');
 const morgan = require('morgan');
@@ -17,9 +19,23 @@ app.use(express.json());
 app.use(morgan('dev'));
 app.use(responseWrapper);
 
+// Static files (icons, etc.) - before auth so icons are publicly accessible
+app.use(express.static(path.join(__dirname, 'public')));
+
 // Public routes (no auth)
 app.get('/health', (req, res) => {
   res.success({ status: 'UP' });
+});
+
+// Provider types with icon paths - public metadata, no auth required
+app.get('/api/v1/ai-providers/provider-types', (req, res) => {
+  try {
+    const jsonPath = path.join(__dirname, 'public/assets/ai-provider-services.json');
+    const data = fs.readFileSync(jsonPath, 'utf8');
+    res.json(JSON.parse(data));
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to load provider types', message: err.message });
+  }
 });
 
 // MongoDB Connection
