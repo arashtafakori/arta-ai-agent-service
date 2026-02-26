@@ -1,5 +1,6 @@
 const GenericController = require('./GenericController');
 const ChatOption = require('../models/ChatOption');
+const { profileToMarkdown } = require('../utils/profileToMarkdown');
 
 class ChatOptionController extends GenericController {
   constructor() {
@@ -26,7 +27,7 @@ class ChatOptionController extends GenericController {
       let preview;
       try {
         const parsed = typeof payload === 'string' ? JSON.parse(payload) : payload;
-        preview = JSON.stringify(parsed, null, 2);
+        preview = profileToMarkdown(parsed);
       } catch {
         preview = typeof payload === 'string' ? payload : JSON.stringify(payload);
       }

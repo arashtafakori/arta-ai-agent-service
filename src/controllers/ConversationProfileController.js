@@ -1,5 +1,6 @@
 const GenericController = require('./GenericController');
 const ConversationProfile = require('../models/ConversationProfile');
+const { profileToMarkdown } = require('../utils/profileToMarkdown');
 
 class ConversationProfileController extends GenericController {
   constructor() {
@@ -30,7 +31,7 @@ class ConversationProfileController extends GenericController {
       let preview;
       try {
         const parsed = typeof payload === 'string' ? JSON.parse(payload) : payload;
-        preview = JSON.stringify(parsed, null, 2);
+        preview = profileToMarkdown(parsed);
       } catch {
         preview = typeof payload === 'string' ? payload : JSON.stringify(payload);
       }
