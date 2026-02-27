@@ -7,7 +7,6 @@ const ConversationProfileSchema = new mongoose.Schema({
   description: { type: String },
   isEnabled: { type: Boolean, default: true },
   payload: { type: String }, // JSON string
-  profile: { type: String }, // For profile-based seeding
 }, {
   timestamps: true,
   toJSON: {

@@ -8,11 +8,8 @@ class ChatOptionController extends GenericController {
   }
 
   async getByProfile(req, res) {
-    const profile = req.headers['ai_agent_profile'] || 'default';
     try {
-      const options = await ChatOption.find({ 
-        $or: [{ profile }, { profile: { $in: [null, ''] } }, { builtIn: true }] 
-      });
+      const options = await ChatOption.find({});
       res.success(options);
     } catch (error) {
       res.error('DatabaseError', error.message, 500);
@@ -21,9 +18,7 @@ class ChatOptionController extends GenericController {
 
   async create(req, res) {
     try {
-      const profile = req.headers['ai_agent_profile'] || 'default';
-      const body = { ...req.body, profile };
-      const item = await ChatOption.create(body);
+      const item = await ChatOption.create(req.body);
       res.success(item);
     } catch (error) {
       res.error('DatabaseError', error.message, 500);
@@ -34,13 +29,11 @@ class ChatOptionController extends GenericController {
     try {
       const item = await ChatOption.findById(req.params.id);
       if (!item) return res.error('NotFound', 'Chat option not found', 404);
-      const profile = req.headers['ai_agent_profile'] || 'default';
       const doc = item.toObject();
       delete doc._id;
       delete doc.id;
       doc.name = (doc.name || 'Copy') + ' (copy)';
       doc.builtIn = false; // Duplicates are never built-in
-      doc.profile = profile; // Ensure duplicate appears in current profile list
       const newItem = await ChatOption.create(doc);
       res.success(newItem);
     } catch (error) {

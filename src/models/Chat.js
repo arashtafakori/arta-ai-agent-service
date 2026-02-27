@@ -4,12 +4,8 @@ const { nanoid } = require('nanoid');
 const ChatSchema = new mongoose.Schema({
   _id: { type: String, default: () => nanoid() },
   userId: { type: String, required: true },
-  chatOptionId: { type: String },
-  conversationProfileId: { type: String },
   chatMode: { type: String }, // 'general' or 'specific'
-  providerId: { type: String },
-  modelId: { type: String },
-  cachedPreferences: { type: String }, // JSON string
+  setup: { type: String }, // JSON string: { chatOptionId, conversationProfileId, providerId, modelId, chatOption, conversationProfile }
   versionId: { type: String, default: () => nanoid() },
 }, {
   timestamps: true,

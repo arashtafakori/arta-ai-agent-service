@@ -8,7 +8,6 @@ const ChatOptionSchema = new mongoose.Schema({
   isEnabled: { type: Boolean, default: true },
   builtIn: { type: Boolean, default: false },
   payload: { type: String }, // JSON string
-  profile: { type: String }, // For profile-based seeding
 }, {
   timestamps: true,
   toJSON: {

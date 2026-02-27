@@ -63,7 +63,6 @@ class SeederService {
             description,
             builtIn: !!builtIn,
             payload: JSON.stringify(payload),
-            profile: profileName
           });
           console.log(`Seeded Chat Option: ${json.name}`);
         } else {
@@ -84,7 +83,7 @@ class SeederService {
         const raw = await fs.readFile(path.join(dirPath, file), 'utf8');
         const json = JSON.parse(raw);
 
-        const existing = await ConversationProfile.findOne({ name: json.name, profile: profileName });
+        const existing = await ConversationProfile.findOne({ name: json.name });
         if (!existing) {
           const { name, enabled, description, ...payload } = json;
           await ConversationProfile.create({
@@ -92,7 +91,6 @@ class SeederService {
             isEnabled: enabled !== false,
             description,
             payload: JSON.stringify(payload),
-            profile: profileName
           });
           console.log(`Seeded Conversation Profile: ${json.name}`);
         } else {
