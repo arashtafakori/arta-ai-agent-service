@@ -112,9 +112,6 @@ class ChatController {
         } catch {}
       }
 
-      const chatOptionPreview = chatOption?.preview || '';
-      const combinedPreview = [chatOptionPreview, conversationProfilePreview].filter(Boolean).join('\n\n');
-
       const response = await aiChatService.chatAsync({
         aiProviderId: providerId || 'gemini',
         modelId: modelId || undefined,
@@ -123,7 +120,7 @@ class ChatController {
         userId,
         messageId,
         chatOption,
-        conversationProfilePreview: combinedPreview,
+        conversationProfilePreview,
       });
 
       res.success(response);

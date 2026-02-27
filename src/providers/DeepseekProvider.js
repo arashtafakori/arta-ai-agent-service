@@ -2,6 +2,14 @@ const axios = require('axios');
 const { BaseProvider } = require('./BaseProvider');
 
 class DeepseekProvider extends BaseProvider {
+    getChatParams(chatOption) {
+        const general = typeof chatOption.payload === 'string' ? JSON.parse(chatOption.payload).general : chatOption.payload.general || {};
+        return {
+            temperature: general.temperature ?? 0.7,
+            maxOutputTokens: general.maxResponseTokens ?? 1000,
+        };
+    }
+
     async chat({ modelName, configuration, prompt, systemMessage, chatOption, conversationProfilePreview }) {
         const apiKey = configuration.apiKey;
         if (!apiKey) throw new Error('Deepseek API Key is missing in configuration');

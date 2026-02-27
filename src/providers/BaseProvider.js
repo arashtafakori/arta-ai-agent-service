@@ -3,15 +3,6 @@ class BaseProvider {
         throw new Error('Chat method not implemented');
     }
 
-    // Helper to get parameters from chatOption or defaults
-    getChatParams(chatOption) {
-        const general = chatOption?.general || {};
-        return {
-            temperature: general.temperature ?? 0.7,
-            maxOutputTokens: general.maxResponseTokens ?? 1000,
-        };
-    }
-
     getCombinedSystemMessage(systemMessage, conversationProfilePreview) {
         let combined = '';
         if (conversationProfilePreview) {
