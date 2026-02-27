@@ -15,7 +15,8 @@
         "modelVersion": "models/gemini-3-pro-preview",
         "description": "",
         "enabled": true,
-        "order": 0
+        "order": 0,
+        "modelId": "models/gemini-3-pro-preview"
       },
       {
         "modelType": "Text Generation",
@@ -23,7 +24,8 @@
         "modelVersion": "models/gemini-2.5-flash-preview-09-2025",
         "description": "",
         "enabled": true,
-        "order": 1
+        "order": 1,
+        "modelId": "models/gemini-2.5-flash-preview-09-2025"
       }
     ]
   }

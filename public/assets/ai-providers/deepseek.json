@@ -15,7 +15,8 @@
         "modelVersion": "deepseek-chat",
         "description": "",
         "enabled": true,
-        "order": 0
+        "order": 0,
+        "modelId": "deepseek-chat"
       },
       {
         "modelType": "Text Generation",
@@ -23,7 +24,8 @@
         "modelVersion": "deepseek-reasoner",
         "description": "",
         "enabled": true,
-        "order": 1
+        "order": 1,
+        "modelId": "deepseek-reasoner"
       }
     ]
   }
