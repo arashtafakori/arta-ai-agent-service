@@ -10,7 +10,7 @@ class DeepseekProvider extends BaseProvider {
         };
     }
 
-    async chat({ modelName, configuration, prompt, systemMessage, chatOption, conversationProfilePreview }) {
+    async chat({ modelName, configuration, prompt, systemMessage, chatOption, chatConversationPreview }) {
         const apiKey = configuration.apiKey;
         if (!apiKey) throw new Error('Deepseek API Key is missing in configuration');
 
@@ -19,7 +19,7 @@ class DeepseekProvider extends BaseProvider {
             : 'deepseek-chat';
 
         const params = this.getChatParams(chatOption);
-        const combinedSystemMessage = this.getCombinedSystemMessage(systemMessage, conversationProfilePreview);
+        const combinedSystemMessage = this.getCombinedSystemMessage(systemMessage, chatConversationPreview);
 
         const messages = [];
         if (combinedSystemMessage) {

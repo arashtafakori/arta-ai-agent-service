@@ -1,15 +1,15 @@
 const GenericController = require('./GenericController');
-const ConversationProfile = require('../models/ConversationProfile');
+const ChatConversation = require('../models/ChatConversation');
 const { profileToMarkdown } = require('../utils/profileToMarkdown');
 
-class ConversationProfileController extends GenericController {
+class ChatConversationController extends GenericController {
   constructor() {
-    super(ConversationProfile);
+    super(ChatConversation);
   }
 
   async getByProfile(req, res) {
     try {
-      const profiles = await ConversationProfile.find({});
+      const profiles = await ChatConversation.find({});
       res.success(profiles);
     } catch (error) {
       res.error('DatabaseError', error.message, 500);
@@ -18,7 +18,7 @@ class ConversationProfileController extends GenericController {
 
   async create(req, res) {
     try {
-      const item = await ConversationProfile.create(req.body);
+      const item = await ChatConversation.create(req.body);
       res.success(item);
     } catch (error) {
       res.error('DatabaseError', error.message, 500);
@@ -27,13 +27,13 @@ class ConversationProfileController extends GenericController {
 
   async duplicate(req, res) {
     try {
-      const item = await ConversationProfile.findById(req.params.id);
-      if (!item) return res.error('NotFound', 'Conversation profile not found', 404);
+      const item = await ChatConversation.findById(req.params.id);
+      if (!item) return res.error('NotFound', 'Chat conversation not found', 404);
       const doc = item.toObject();
       delete doc._id;
       delete doc.id;
       doc.name = (doc.name || 'Copy') + ' (copy)';
-      const newItem = await ConversationProfile.create(doc);
+      const newItem = await ChatConversation.create(doc);
       res.success(newItem);
     } catch (error) {
       res.error('DatabaseError', error.message, 500);
@@ -42,8 +42,8 @@ class ConversationProfileController extends GenericController {
 
   async getPreview(req, res) {
     try {
-      const item = await ConversationProfile.findById(req.params.id);
-      if (!item) return res.error('NotFound', 'Conversation profile not found', 404);
+      const item = await ChatConversation.findById(req.params.id);
+      if (!item) return res.error('NotFound', 'Chat conversation not found', 404);
       const payload = item.payload || '{}';
       let preview;
       try {
@@ -59,4 +59,4 @@ class ConversationProfileController extends GenericController {
   }
 }
 
-module.exports = new ConversationProfileController();
+module.exports = new ChatConversationController();

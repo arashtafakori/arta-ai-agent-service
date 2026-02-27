@@ -32,7 +32,7 @@ function buildChatOptionJson(doc) {
   };
 }
 
-function buildConversationProfileJson(doc) {
+function buildChatConversationJson(doc) {
   const payload = doc.payload || '{}';
   let payloadParsed = {};
   try {
@@ -40,7 +40,7 @@ function buildConversationProfileJson(doc) {
   } catch {}
   const preview = profileToMarkdown(payloadParsed);
   return {
-    conversationProfileId: doc._id?.toString?.() ?? doc.id,
+    chatConversationId: doc._id?.toString?.() ?? doc.id,
     name: doc.name,
     description: doc.description ?? '',
     enabled: doc.enabled !== false,
@@ -98,17 +98,17 @@ class ChatController {
       const providerId = setup.providerId;
       const modelId = setup.modelId;
       let chatOption = {};
-      let conversationProfilePreview = '';
+      let chatConversationPreview = '';
 
       if (setup.chatOption) {
         try {
           chatOption = typeof setup.chatOption === 'string' ? JSON.parse(setup.chatOption) : setup.chatOption;
         } catch {}
       }
-      if (setup.conversationProfile) {
+      if (setup.chatConversation) {
         try {
-          const cp = typeof setup.conversationProfile === 'string' ? JSON.parse(setup.conversationProfile) : setup.conversationProfile;
-          conversationProfilePreview = cp.preview || '';
+          const cp = typeof setup.chatConversation === 'string' ? JSON.parse(setup.chatConversation) : setup.chatConversation;
+          chatConversationPreview = cp.preview || '';
         } catch {}
       }
 
@@ -120,7 +120,7 @@ class ChatController {
         userId,
         messageId,
         chatOption,
-        conversationProfilePreview,
+        chatConversationPreview,
       });
 
       res.success(response);
@@ -136,7 +136,7 @@ class ChatController {
     try {
       let chat = await Chat.findOne({ userId, chatMode });
       if (!chat) {
-        let setup = { chatOptionId: null, conversationProfileId: null, providerId: null, modelId: null, chatOption: null, conversationProfile: null };
+        let setup = { chatOptionId: null, chatConversationId: null, providerId: null, modelId: null, chatOption: null, chatConversation: null };
         if (providerId) {
           const aiProvider = await AiProvider.findById(providerId);
           const providerName = aiProvider?.provider;
@@ -146,11 +146,11 @@ class ChatController {
               const chatOptionJson = buildChatOptionJson(matchingOption);
               setup = {
                 chatOptionId: matchingOption._id?.toString?.() ?? matchingOption.id,
-                conversationProfileId: null,
+                chatConversationId: null,
                 providerId: providerId,
                 modelId: null,
                 chatOption: JSON.stringify(chatOptionJson),
-                conversationProfile: null,
+                chatConversation: null,
               };
             }
           }
@@ -166,7 +166,7 @@ class ChatController {
 
   async updateChat(req, res) {
     const { id } = req.params;
-    const { setup: setupBody, chatOptionId, conversationProfileId, providerId, modelId, chatOption, conversationProfile } = req.body;
+    const { setup: setupBody, chatOptionId, chatConversationId, providerId, modelId, chatOption, chatConversation } = req.body;
 
     try {
       const chat = await Chat.findById(id);
@@ -182,7 +182,7 @@ class ChatController {
         } catch {}
       }
       if (chatOptionId !== undefined) setup.chatOptionId = chatOptionId;
-      if (conversationProfileId !== undefined) setup.conversationProfileId = conversationProfileId;
+      if (chatConversationId !== undefined) setup.chatConversationId = chatConversationId;
       if (providerId !== undefined) {
         setup.providerId = providerId;
         if ((!setup.chatOptionId || setup.chatOptionId === '') && providerId) {
@@ -210,8 +210,8 @@ class ChatController {
         co.updatedAt = new Date().toISOString();
         setup.chatOption = JSON.stringify(co);
       }
-      if (conversationProfile !== undefined) {
-        const cp = typeof conversationProfile === 'string' ? (() => { try { return JSON.parse(conversationProfile); } catch { return {}; } })() : (conversationProfile ?? {});
+      if (chatConversation !== undefined) {
+        const cp = typeof chatConversation === 'string' ? (() => { try { return JSON.parse(chatConversation); } catch { return {}; } })() : (chatConversation ?? {});
         if (cp.payload && !cp.preview) {
           try {
             const payloadParsed = typeof cp.payload === 'string' ? JSON.parse(cp.payload) : cp.payload;
@@ -219,7 +219,7 @@ class ChatController {
           } catch {}
         }
         cp.updatedAt = new Date().toISOString();
-        setup.conversationProfile = JSON.stringify(cp);
+        setup.chatConversation = JSON.stringify(cp);
       }
 
       const updated = await Chat.findByIdAndUpdate(id, { setup: JSON.stringify(setup) }, { returnDocument: 'after' });

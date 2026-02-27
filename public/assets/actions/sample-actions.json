@@ -165,9 +165,9 @@
                 "chatOptionId": "",
                 "chatOptionSetup": ""
               },
-              "conversationProfile": {
-                "conversationProfileId": "",
-                "conversationProfileSetup": ""
+              "chatConversation": {
+                "chatConversationId": "",
+                "chatConversationSetup": ""
               }
             }
           }

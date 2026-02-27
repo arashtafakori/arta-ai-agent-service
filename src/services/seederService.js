@@ -2,7 +2,7 @@ const fs = require('fs').promises;
 const path = require('path');
 const AiProvider = require('../models/AiProvider');
 const ChatOption = require('../models/ChatOption');
-const ConversationProfile = require('../models/ConversationProfile');
+const ChatConversation = require('../models/ChatConversation');
 const ActionCategory = require('../models/ActionCategory');
 const Action = require('../models/Action');
 
@@ -12,7 +12,7 @@ class SeederService {
 
     await this.seedAiProviders(assetsPath, profileName);
     await this.seedChatOptions(assetsPath, profileName);
-    await this.seedConversationProfiles(assetsPath, profileName);
+    await this.seedChatConversations(assetsPath, profileName);
     await this.seedActions(assetsPath, profileName);
   }
 
@@ -74,8 +74,8 @@ class SeederService {
     }
   }
 
-  async seedConversationProfiles(assetsPath, profileName) {
-    const dirPath = path.join(assetsPath, 'conversation-profiles');
+  async seedChatConversations(assetsPath, profileName) {
+    const dirPath = path.join(assetsPath, 'chat-conversations');
     try {
       const files = await fs.readdir(dirPath);
       for (const file of files) {
@@ -83,22 +83,22 @@ class SeederService {
         const raw = await fs.readFile(path.join(dirPath, file), 'utf8');
         const json = JSON.parse(raw);
 
-        const existing = await ConversationProfile.findOne({ name: json.name });
+        const existing = await ChatConversation.findOne({ name: json.name });
         if (!existing) {
           const { name, enabled, description, ...payload } = json;
-          await ConversationProfile.create({
+          await ChatConversation.create({
             name: name || `Profile ${Date.now()}`,
             enabled: enabled !== false,
             description,
             payload: JSON.stringify(payload),
           });
-          console.log(`Seeded Conversation Profile: ${json.name}`);
+          console.log(`Seeded Chat Conversation: ${json.name}`);
         } else {
-          console.log(`Skipped existing Conversation Profile: ${json.name}`);
+          console.log(`Skipped existing Chat Conversation: ${json.name}`);
         }
       }
     } catch (err) {
-      console.error('Conversation Profiles seeding error:', err.message);
+      console.error('Chat Conversations seeding error:', err.message);
     }
   }
 

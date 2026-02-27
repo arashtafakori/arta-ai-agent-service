@@ -10,7 +10,7 @@ class GeminiProvider extends BaseProvider {
         };
     }
 
-    async chat({ modelName, configuration, prompt, systemMessage, chatOption, conversationProfilePreview }) {
+    async chat({ modelName, configuration, prompt, systemMessage, chatOption, chatConversationPreview }) {
         const apiKey = configuration.apiKey;
         if (!apiKey) throw new Error('Gemini API Key is missing in configuration');
 
@@ -20,7 +20,7 @@ class GeminiProvider extends BaseProvider {
         const modelId = modelName.startsWith('models/') ? modelName : `models/${modelName}`;
         
         const params = this.getChatParams(chatOption);
-        const combinedSystemMessage = this.getCombinedSystemMessage(systemMessage, conversationProfilePreview);
+        const combinedSystemMessage = this.getCombinedSystemMessage(systemMessage, chatConversationPreview);
         
         const model = genAI.getGenerativeModel({ 
             model: modelId,

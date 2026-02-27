@@ -63,7 +63,7 @@ app.use('/api/chat', require('./src/routes/chatRoutes.js')); // lowercase alias 
 app.use('/api/Chat/logs', require('./src/routes/chatMessageLogRoutes.js'));
 app.use('/api/v1/chat-sessions', require('./src/routes/chatSessionRoutes.js'));
 app.use('/api/v1/chat-options', require('./src/routes/chatOptionRoutes.js'));
-app.use('/api/v1/conversation-profiles', require('./src/routes/conversationProfileRoutes.js'));
+app.use('/api/v1/chat-conversations', require('./src/routes/chatConversationRoutes.js'));
 app.use('/api/v1/constraints', require('./src/routes/constraintsRoutes.js'));
 app.use('/api/v1/ai-providers', require('./src/routes/aiProviderRoutes.js'));
 app.use('/api/ActionCategory', require('./src/routes/actionCategoryRoutes.js'));

@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 const { nanoid } = require('nanoid');
 
-const ConversationProfileSchema = new mongoose.Schema({
+const ChatConversationSchema = new mongoose.Schema({
   _id: { type: String, default: () => nanoid() },
   name: { type: String, required: true },
   description: { type: String },
@@ -32,4 +32,4 @@ const ConversationProfileSchema = new mongoose.Schema({
   }
 });
 
-module.exports = mongoose.model('ConversationProfile', ConversationProfileSchema);
+module.exports = mongoose.model('ChatConversation', ChatConversationSchema);

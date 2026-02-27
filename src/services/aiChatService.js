@@ -12,7 +12,7 @@ class AiChatService {
     userId,
     systemMessage = '',
     chatOption = {},
-    conversationProfilePreview = '',
+    chatConversationPreview = '',
     messageId = null
   }) {
     const startTime = Date.now();
@@ -92,7 +92,7 @@ class AiChatService {
         prompt,
         systemMessage,
         chatOption,
-        conversationProfilePreview
+        chatConversationPreview
       });
 
       const duration = Date.now() - startTime;

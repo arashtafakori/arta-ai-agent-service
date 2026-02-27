@@ -1,5 +1,5 @@
 /**
- * Converts a conversation profile JSON payload to human-readable markdown.
+ * Converts a chat conversation JSON payload to human-readable markdown.
  * Skips _options and _help metadata fields.
  */
 function profileToMarkdown(obj) {

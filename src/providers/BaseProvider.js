@@ -1,12 +1,12 @@
 class BaseProvider {
-    async chat({ modelName, configuration, prompt, systemMessage, chatOption, conversationProfilePreview }) {
+    async chat({ modelName, configuration, prompt, systemMessage, chatOption, chatConversationPreview }) {
         throw new Error('Chat method not implemented');
     }
 
-    getCombinedSystemMessage(systemMessage, conversationProfilePreview) {
+    getCombinedSystemMessage(systemMessage, chatConversationPreview) {
         let combined = '';
-        if (conversationProfilePreview) {
-            combined += conversationProfilePreview + '\n\n';
+        if (chatConversationPreview) {
+            combined += chatConversationPreview + '\n\n';
         }
         if (systemMessage) {
             combined += systemMessage;

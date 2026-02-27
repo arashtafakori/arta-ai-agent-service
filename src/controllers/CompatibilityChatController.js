@@ -12,7 +12,7 @@ class CompatibilityChatController {
       prompt,
       systemMessage,
       chatOption,
-      conversationProfilePreview
+      chatConversationPreview
     } = req.body;
 
     try {
@@ -22,7 +22,7 @@ class CompatibilityChatController {
         prompt,
         systemMessage,
         chatOption,
-        conversationProfilePreview,
+        chatConversationPreview,
         userId: req.user?.id || 'default-user'
       });
 
