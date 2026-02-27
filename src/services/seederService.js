@@ -32,7 +32,7 @@ class SeederService {
             provider: item.provider,
             name: item.name,
             configuration: JSON.stringify(item.configuration),
-            isEnabled: item.isEnabled,
+            enabled: item.enabled,
             order: item.order
           });
           console.log(`Seeded AI Provider: ${item.name}`);
@@ -59,7 +59,7 @@ class SeederService {
           const { name, enabled, description, builtIn, ...payload } = json;
           await ChatOption.create({
             name: name || `ChatOption ${Date.now()}`,
-            isEnabled: enabled !== false,
+            enabled: enabled !== false,
             description,
             builtIn: !!builtIn,
             payload: JSON.stringify(payload),
@@ -88,7 +88,7 @@ class SeederService {
           const { name, enabled, description, ...payload } = json;
           await ConversationProfile.create({
             name: name || `Profile ${Date.now()}`,
-            isEnabled: enabled !== false,
+            enabled: enabled !== false,
             description,
             payload: JSON.stringify(payload),
           });

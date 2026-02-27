@@ -6,7 +6,7 @@ const AiProviderSchema = new mongoose.Schema({
   provider: { type: String, required: true }, // e.g., 'gemini', 'deepseek'
   name: { type: String, required: true },
   configuration: { type: String }, // JSON string
-  isEnabled: { type: Boolean, default: true },
+  enabled: { type: Boolean, default: true },
   order: { type: Number, default: 0 },
 }, {
   timestamps: true,

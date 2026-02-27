@@ -24,7 +24,7 @@ function buildChatOptionJson(doc) {
     chatOptionId: doc._id?.toString?.() ?? doc.id,
     name: doc.name,
     description: doc.description ?? '',
-    isEnabled: doc.isEnabled !== false,
+    enabled: doc.enabled !== false,
     builtIn: doc.builtIn === true,
     payload: typeof payload === 'string' ? payload : JSON.stringify(payload),
     preview,
@@ -43,7 +43,7 @@ function buildConversationProfileJson(doc) {
     conversationProfileId: doc._id?.toString?.() ?? doc.id,
     name: doc.name,
     description: doc.description ?? '',
-    isEnabled: doc.isEnabled !== false,
+    enabled: doc.enabled !== false,
     builtIn: doc.builtIn === true,
     payload: typeof payload === 'string' ? payload : JSON.stringify(payload),
     preview,
@@ -52,7 +52,7 @@ function buildConversationProfileJson(doc) {
 }
 
 async function findMatchingChatOption(providerName) {
-  const options = await ChatOption.find({ isEnabled: true, builtIn: true });
+  const options = await ChatOption.find({ enabled: true, builtIn: true });
   for (const opt of options) {
     const payload = opt.payload || '{}';
     let parsed = {};

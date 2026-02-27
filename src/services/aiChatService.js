@@ -55,7 +55,7 @@ class AiChatService {
       const config = typeof aiProviderRecord.configuration === 'string'
         ? JSON.parse(aiProviderRecord.configuration)
         : aiProviderRecord.configuration;
-      const models = (config?.models || []).filter(m => m.isEnabled !== false);
+      const models = (config?.models || []).filter(m => m.enabled !== false);
       const match = models.find(m => m.id === effectiveModelId || m.modelVersion === effectiveModelId || m.modelId === effectiveModelId);
       if (match) {
         resolvedModelName = match.modelName || match.modelId || match.modelVersion || effectiveModelId;

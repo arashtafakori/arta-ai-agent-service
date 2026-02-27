@@ -5,7 +5,7 @@ const ConversationProfileSchema = new mongoose.Schema({
   _id: { type: String, default: () => nanoid() },
   name: { type: String, required: true },
   description: { type: String },
-  isEnabled: { type: Boolean, default: true },
+  enabled: { type: Boolean, default: true },
   payload: { type: String }, // JSON string
 }, {
   timestamps: true,
@@ -24,8 +24,8 @@ const ConversationProfileSchema = new mongoose.Schema({
         delete ret.payload; // Frontend expects merged structure, not raw string
       }
 
-      // Alias isEnabled as enabled for frontend compatibility
-      ret.enabled = ret.isEnabled;
+      // Alias enabled as enabled for frontend compatibility
+      ret.enabled = ret.enabled;
 
       return ret;
     }

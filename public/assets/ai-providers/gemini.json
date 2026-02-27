@@ -1,7 +1,7 @@
 {
   "provider": "Gemini",
   "name": "my gemini provider",
-  "isEnabled": true,
+  "enabled": true,
   "order": 1,
   "configuration": {
     "promptBased": true,
@@ -14,7 +14,7 @@
         "modelName": "Gemini 3 Pro Preview",
         "modelVersion": "models/gemini-3-pro-preview",
         "description": "",
-        "isEnabled": true,
+        "enabled": true,
         "order": 0
       },
       {
@@ -22,7 +22,7 @@
         "modelName": "Gemini 2.5 Flash Preview",
         "modelVersion": "models/gemini-2.5-flash-preview-09-2025",
         "description": "",
-        "isEnabled": true,
+        "enabled": true,
         "order": 1
       }
     ]

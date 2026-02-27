@@ -1,7 +1,7 @@
 {
   "provider": "GoogleCloud Project",
   "name": "my googlecloud project provider",
-  "isEnabled": true,
+  "enabled": true,
   "order": 0,
   "configuration": {
     "promptBased": false,

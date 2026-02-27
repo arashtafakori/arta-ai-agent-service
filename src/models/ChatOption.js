@@ -5,7 +5,7 @@ const ChatOptionSchema = new mongoose.Schema({
   _id: { type: String, default: () => nanoid() },
   name: { type: String, required: true },
   description: { type: String },
-  isEnabled: { type: Boolean, default: true },
+  enabled: { type: Boolean, default: true },
   builtIn: { type: Boolean, default: false },
   payload: { type: String }, // JSON string
 }, {

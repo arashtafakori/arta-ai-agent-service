@@ -1,7 +1,7 @@
 {
   "provider": "GoogleCloud TextToSpeech",
   "name": "my googlecloud texttospeech provider",
-  "isEnabled": true,
+  "enabled": true,
   "order": 4,
   "configuration": {
     "basedOnApiKey": true,
@@ -15,7 +15,7 @@
         "languageCode": "en-IN",
         "voiceName": "en-IN-Chirp3-HD-Kore",
         "ssmlGender": "FEMALE",
-        "isEnabled": true,
+        "enabled": true,
         "order": 0
       }
     ]

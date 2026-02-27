@@ -1,7 +1,7 @@
 {
   "provider": "Deepseek",
   "name": "may deepseek provider",
-  "isEnabled": true,
+  "enabled": true,
   "order": 2,
   "configuration": {
     "promptBased": true,
@@ -14,7 +14,7 @@
         "modelName": "Deepseek Chat",
         "modelVersion": "deepseek-chat",
         "description": "",
-        "isEnabled": true,
+        "enabled": true,
         "order": 0
       },
       {
@@ -22,7 +22,7 @@
         "modelName": "Deepseek Reasoner",
         "modelVersion": "deepseek-reasoner",
         "description": "",
-        "isEnabled": true,
+        "enabled": true,
         "order": 1
       }
     ]
