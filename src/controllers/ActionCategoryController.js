@@ -21,14 +21,17 @@ class ActionCategoryController extends GenericController {
 
   async createAction(req, res) {
     const { actionCategoryId } = req.params;
-    const { name, builtIn, nodes, objects, layouts } = req.body;
+    const { name, builtIn, setup, nodes, objects, layouts } = req.body;
     try {
+      const parsed = setup ? (typeof setup === 'string' ? JSON.parse(setup) : setup) : {};
+      const elements = parsed.elements ?? (nodes ? (typeof nodes === 'string' ? JSON.parse(nodes) : nodes) : null) ?? (objects ? (typeof objects === 'string' ? JSON.parse(objects) : objects) : null) ?? [];
+      const layoutData = parsed.layouts ?? layouts ?? {};
+      const setupStr = JSON.stringify({ elements, layouts: layoutData });
       const action = await Action.create({
         actionCategoryId,
         name,
         builtIn,
-        objects: nodes || objects,
-        layouts
+        setup: setupStr
       });
       res.success(action);
     } catch (error) {
@@ -38,14 +41,21 @@ class ActionCategoryController extends GenericController {
 
   async updateAction(req, res) {
     const { actionId } = req.params;
-    const { name, builtIn, nodes, objects, layouts } = req.body;
+    const { name, builtIn, setup, nodes, objects, layouts } = req.body;
     try {
-      const action = await Action.findByIdAndUpdate(actionId, {
-        name,
-        builtIn,
-        objects: nodes || objects,
-        layouts
-      }, { returnDocument: 'after' });
+      const parsed = setup ? (typeof setup === 'string' ? JSON.parse(setup) : setup) : {};
+      const elements = parsed.elements ?? (nodes ? (typeof nodes === 'string' ? JSON.parse(nodes) : nodes) : null) ?? (objects ? (typeof objects === 'string' ? JSON.parse(objects) : objects) : null);
+      const layoutData = parsed.layouts ?? layouts;
+      const updateData = { name, builtIn };
+      const existing = await Action.findById(actionId);
+      const current = existing?.setup ? JSON.parse(existing.setup) : (existing?.objects != null || existing?.layouts != null ? { elements: existing.objects ? (typeof existing.objects === 'string' ? JSON.parse(existing.objects) : existing.objects) : [], layouts: existing.layouts ? (typeof existing.layouts === 'string' ? JSON.parse(existing.layouts) : existing.layouts) : {} } : { elements: [], layouts: {} });
+      if (elements !== undefined || layoutData !== undefined) {
+        updateData.setup = JSON.stringify({
+          elements: elements ?? current.elements ?? [],
+          layouts: layoutData ?? current.layouts ?? {}
+        });
+      }
+      const action = await Action.findByIdAndUpdate(actionId, updateData, { returnDocument: 'after' });
       if (!action) return res.error('NotFound', 'Action not found', 404);
       res.success(action);
     } catch (error) {

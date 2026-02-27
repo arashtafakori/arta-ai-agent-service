@@ -7,8 +7,7 @@ const ActionSchema = new mongoose.Schema({
   builtIn: { type: Boolean, default: false },
   name: { type: String, required: true },
   description: { type: String },
-  objects: { type: String }, // JSON string
-  layouts: { type: String }, // JSON string
+  setup: { type: String }, // JSON string: { elements: [...], layouts: {...} }
 }, {
   timestamps: true,
   toJSON: {
@@ -16,6 +15,13 @@ const ActionSchema = new mongoose.Schema({
       ret.id = ret._id;
       delete ret._id;
       delete ret.__v;
+      delete ret.objects;
+      delete ret.layouts;
+      if (!ret.setup && (doc.objects != null || doc.layouts != null)) {
+        const elements = doc.objects ? (typeof doc.objects === 'string' ? JSON.parse(doc.objects) : doc.objects) : [];
+        const layouts = doc.layouts ? (typeof doc.layouts === 'string' ? JSON.parse(doc.layouts) : doc.layouts) : {};
+        ret.setup = JSON.stringify({ elements, layouts });
+      }
       return ret;
     }
   }
