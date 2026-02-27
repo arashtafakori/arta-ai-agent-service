@@ -2,6 +2,7 @@ const aiChatService = require('../services/aiChatService');
 const Chat = require('../models/Chat');
 const AiProvider = require('../models/AiProvider');
 const ChatOption = require('../models/ChatOption');
+const ChatConversation = require('../models/ChatConversation');
 const { profileToMarkdown } = require('../utils/profileToMarkdown');
 
 function parseSetup(setupStr) {
@@ -10,6 +11,30 @@ function parseSetup(setupStr) {
     return JSON.parse(setupStr);
   } catch {
     return {};
+  }
+}
+
+/** Derive chatOptionId from setup.chatOption (chatOption has chatOptionId). */
+function getSetupChatOptionId(setup) {
+  const co = setup?.chatOption;
+  if (!co) return null;
+  try {
+    const parsed = typeof co === 'string' ? JSON.parse(co) : co;
+    return parsed?.chatOptionId ?? parsed?.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Derive chatConversationId from setup.chatConversation (chatConversation has chatConversationId). */
+function getSetupChatConversationId(setup) {
+  const cp = setup?.chatConversation;
+  if (!cp) return null;
+  try {
+    const parsed = typeof cp === 'string' ? JSON.parse(cp) : cp;
+    return parsed?.chatConversationId ?? parsed?.id ?? null;
+  } catch {
+    return null;
   }
 }
 
@@ -136,7 +161,7 @@ class ChatController {
     try {
       let chat = await Chat.findOne({ userId, chatMode });
       if (!chat) {
-        let setup = { chatOptionId: null, chatConversationId: null, providerId: null, modelId: null, chatOption: null, chatConversation: null };
+        let setup = { providerId: null, modelId: null, chatOption: null, chatConversation: null };
         if (providerId) {
           const aiProvider = await AiProvider.findById(providerId);
           const providerName = aiProvider?.provider;
@@ -144,14 +169,7 @@ class ChatController {
             const matchingOption = await findMatchingChatOption(providerName);
             if (matchingOption) {
               const chatOptionJson = buildChatOptionJson(matchingOption);
-              setup = {
-                chatOptionId: matchingOption._id?.toString?.() ?? matchingOption.id,
-                chatConversationId: null,
-                providerId: providerId,
-                modelId: null,
-                chatOption: JSON.stringify(chatOptionJson),
-                chatConversation: null,
-              };
+              setup.chatOption = JSON.stringify(chatOptionJson);
             }
           }
           setup.providerId = providerId;
@@ -181,18 +199,38 @@ class ChatController {
           setup = { ...setup, ...JSON.parse(setupBody) };
         } catch {}
       }
-      if (chatOptionId !== undefined) setup.chatOptionId = chatOptionId;
-      if (chatConversationId !== undefined) setup.chatConversationId = chatConversationId;
+      // Handle chatOptionId: clear when null, fetch-and-populate when id without chatOption
+      if (chatOptionId !== undefined) {
+        if (chatOptionId == null || chatOptionId === '') {
+          setup.chatOption = null;
+        } else if (chatOption === undefined) {
+          const doc = await ChatOption.findById(chatOptionId);
+          if (doc) {
+            setup.chatOption = JSON.stringify(buildChatOptionJson(doc));
+          }
+        }
+      }
+      // Handle chatConversationId: clear when null, fetch-and-populate when id without chatConversation
+      if (chatConversationId !== undefined) {
+        if (chatConversationId == null || chatConversationId === '') {
+          setup.chatConversation = null;
+        } else if (chatConversation === undefined) {
+          const doc = await ChatConversation.findById(chatConversationId);
+          if (doc) {
+            setup.chatConversation = JSON.stringify(buildChatConversationJson(doc));
+          }
+        }
+      }
       if (providerId !== undefined) {
         setup.providerId = providerId;
-        if ((!setup.chatOptionId || setup.chatOptionId === '') && providerId) {
+        const currentOptionId = getSetupChatOptionId(setup);
+        if ((!currentOptionId || currentOptionId === '') && providerId) {
           const aiProvider = await AiProvider.findById(providerId);
           const providerName = aiProvider?.provider;
           if (providerName) {
             const matchingOption = await findMatchingChatOption(providerName);
             if (matchingOption) {
               const chatOptionJson = buildChatOptionJson(matchingOption);
-              setup.chatOptionId = matchingOption._id?.toString?.() ?? matchingOption.id;
               setup.chatOption = JSON.stringify(chatOptionJson);
             }
           }
@@ -221,6 +259,10 @@ class ChatController {
         cp.updatedAt = new Date().toISOString();
         setup.chatConversation = JSON.stringify(cp);
       }
+
+      // Do not persist chatOptionId/chatConversationId - derive from chatOption/chatConversation
+      delete setup.chatOptionId;
+      delete setup.chatConversationId;
 
       const updated = await Chat.findByIdAndUpdate(id, { setup: JSON.stringify(setup) }, { returnDocument: 'after' });
       res.success(updated);

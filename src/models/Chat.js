@@ -5,7 +5,7 @@ const ChatSchema = new mongoose.Schema({
   _id: { type: String, default: () => nanoid() },
   userId: { type: String, required: true },
   chatMode: { type: String }, // 'general' or 'specific'
-  setup: { type: String }, // JSON string: { chatOptionId, chatConversationId, providerId, modelId, chatOption, chatConversation }
+  setup: { type: String }, // JSON string: { providerId, modelId, chatOption, chatConversation } — chatOption has chatOptionId, chatConversation has chatConversationId
   versionId: { type: String, default: () => nanoid() },
 }, {
   timestamps: true,
