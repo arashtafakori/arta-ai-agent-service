@@ -5,6 +5,8 @@ const ChatOption = require('../models/ChatOption');
 const ChatConversation = require('../models/ChatConversation');
 const ActionCategory = require('../models/ActionCategory');
 const Action = require('../models/Action');
+const ApiService = require('../models/ApiService');
+const ApiEndpoint = require('../models/ApiEndpoint');
 
 class SeederService {
   async seed(profileName = 'default') {
@@ -14,6 +16,7 @@ class SeederService {
     await this.seedChatOptions(assetsPath, profileName);
     await this.seedChatConversations(assetsPath, profileName);
     await this.seedActions(assetsPath, profileName);
+    await this.seedApiEndpointServices(assetsPath, profileName);
   }
 
   async seedAiProviders(assetsPath, profileName) {
@@ -170,6 +173,79 @@ class SeederService {
       }
     } catch (err) {
       console.error('Actions seeding error:', err.message);
+    }
+  }
+
+  async seedApiEndpointServices(assetsPath, profileName) {
+    const dirPath = path.join(assetsPath, 'api-endpoint-services');
+    try {
+      let files;
+      try {
+        files = await fs.readdir(dirPath);
+      } catch (dirErr) {
+        if (dirErr.code === 'ENOENT') return;
+        throw dirErr;
+      }
+      if (files.length === 0) return;
+
+      let category = await ActionCategory.findOne({ name: 'API Services' });
+      if (!category) {
+        category = await ActionCategory.create({
+          name: 'API Services',
+          description: 'Built-in API services for Chronicle, Identity, Media, Talkingo, etc.',
+          builtIn: true
+        });
+        console.log('Created Action Category: API Services');
+      }
+
+      let action = await Action.findOne({ name: 'Built-in Services', actionCategoryId: category._id });
+      if (!action) {
+        action = await Action.create({
+          actionCategoryId: category._id,
+          name: 'Built-in Services',
+          builtIn: true,
+          setup: JSON.stringify({ elements: [], layouts: {} })
+        });
+        console.log('Created Action: Built-in Services');
+      }
+
+      for (const file of files) {
+        if (!file.endsWith('.json')) continue;
+        const raw = await fs.readFile(path.join(dirPath, file), 'utf8');
+        const json = JSON.parse(raw);
+
+        const serviceName = json.name || file.replace('.json', '');
+        let apiService = await ApiService.findOne({ name: serviceName, actionId: action._id });
+        if (!apiService) {
+          apiService = await ApiService.create({
+            actionId: action._id,
+            name: serviceName,
+            description: json.description || '',
+            baseUrl: json.baseUrl || ''
+          });
+          console.log(`Seeded API Service: ${serviceName}`);
+        } else {
+          console.log(`Skipped existing API Service: ${serviceName}`);
+        }
+
+        const endpoints = json['api-endpoints'] || [];
+        for (const ep of endpoints) {
+          const epName = ep.name || 'unnamed';
+          const existing = await ApiEndpoint.findOne({ apiServiceId: apiService._id, name: epName });
+          if (!existing) {
+            await ApiEndpoint.create({
+              apiServiceId: apiService._id,
+              name: epName,
+              description: ep.description || '',
+              type: ep.type || 'REST',
+              definition: typeof ep.definition === 'string' ? ep.definition : JSON.stringify(ep.definition || {})
+            });
+            console.log(`  Seeded API Endpoint: ${epName}`);
+          }
+        }
+      }
+    } catch (err) {
+      console.error('API Endpoint Services seeding error:', err.message);
     }
   }
 }
