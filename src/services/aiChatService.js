@@ -32,12 +32,31 @@ class AiChatService {
             ? JSON.parse(dbProvider.configuration)
             : dbProvider.configuration;
           configuration = { ...parsed };
-          if (!configuration.apiKey && process.env.AI_API_KEY) {
-            configuration.apiKey = process.env.AI_API_KEY;
+          if (!configuration.apiKey) {
+            const name = (providerTypeName || '').toLowerCase();
+            if (name.includes('deepseek')) {
+              configuration.apiKey = process.env.DEEPSEEK_API_KEY || process.env.AI_API_KEY;
+            } else {
+              configuration.apiKey = process.env.AI_API_KEY;
+            }
           }
         } catch (e) {
           console.warn('AiChatService: failed to parse provider configuration', e.message);
         }
+      } else {
+        // DB provider exists but no configuration: use provider-specific env
+        const name = (providerTypeName || '').toLowerCase();
+        if (name.includes('deepseek')) {
+          configuration = { apiKey: process.env.DEEPSEEK_API_KEY || process.env.AI_API_KEY };
+        } else {
+          configuration = { apiKey: process.env.AI_API_KEY };
+        }
+      }
+    } else {
+      // No DB provider: use provider-specific env when aiProviderId is a provider name
+      const name = (providerTypeName || '').toLowerCase();
+      if (name.includes('deepseek')) {
+        configuration = { apiKey: process.env.DEEPSEEK_API_KEY || process.env.AI_API_KEY };
       }
     }
 
