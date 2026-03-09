@@ -131,43 +131,50 @@ class SeederService {
         for (const actionSeed of actions) {
           const actionName = actionSeed.name || 'Default';
           const existingAction = await Action.findOne({ name: actionName, actionCategoryId: category._id });
-          if (!existingAction) {
-            let elements = actionSeed.nodes || actionSeed.objects || actionSeed.setup?.elements || [];
-            elements = Array.isArray(elements) ? elements : (elements != null ? [elements] : []);
-            const layouts = actionSeed.layouts || actionSeed.setup?.layouts || {};
-            const propertiesArray = actionSeed.properties || actionSeed.setup?.properties || [];
-            if (Array.isArray(elements) && elements.length > 0 && Array.isArray(propertiesArray) && propertiesArray.length > 0) {
-              const propsById = {};
-              for (const p of propertiesArray) {
-                if (p && (p.id || p.Id)) {
-                  const id = (p.id || p.Id).toString();
-                  const { id: _, Id: __, ...def } = p;
-                  propsById[id] = def;
-                }
-              }
-              elements = JSON.parse(JSON.stringify(elements));
-              const root = elements[0];
-              if (root && root.type === 'workflow_node') {
-                const refs = root.properties;
-                if (Array.isArray(refs) && refs.length > 0) {
-                  const merged = {};
-                  for (const ref of refs) {
-                    const id = (ref && ref.toString()) || ref;
-                    if (propsById[id]) Object.assign(merged, propsById[id]);
-                  }
-                  root.properties = merged;
-                }
+
+          let elements = actionSeed.nodes || actionSeed.objects || actionSeed.setup?.elements || [];
+          elements = Array.isArray(elements) ? elements : (elements != null ? [elements] : []);
+          const layouts = actionSeed.layouts || actionSeed.setup?.layouts || {};
+          const propertiesArray = actionSeed.properties || actionSeed.setup?.properties || [];
+          if (Array.isArray(elements) && elements.length > 0 && Array.isArray(propertiesArray) && propertiesArray.length > 0) {
+            const propsById = {};
+            for (const p of propertiesArray) {
+              if (p && (p.id || p.Id)) {
+                const id = (p.id || p.Id).toString();
+                const { id: _, Id: __, ...def } = p;
+                propsById[id] = def;
               }
             }
+            elements = JSON.parse(JSON.stringify(elements));
+            const root = elements[0];
+            if (root && root.type === 'workflow_node') {
+              const refs = root.properties;
+              if (Array.isArray(refs) && refs.length > 0) {
+                const merged = {};
+                for (const ref of refs) {
+                  const id = (ref && ref.toString()) || ref;
+                  if (propsById[id]) Object.assign(merged, propsById[id]);
+                }
+                root.properties = merged;
+              }
+            }
+          }
+
+          const actionPayload = {
+            builtIn: actionSeed.builtIn ?? category.builtIn ?? true,
+            setup: JSON.stringify({ elements, layouts })
+          };
+
+          if (!existingAction) {
             await Action.create({
               actionCategoryId: category._id,
               name: actionName,
-              builtIn: actionSeed.builtIn ?? category.builtIn ?? true,
-              setup: JSON.stringify({ elements, layouts })
+              ...actionPayload
             });
             console.log(`Seeded Action: ${actionName} in category ${categoryName}`);
           } else {
-            console.log(`Skipped existing Action: ${actionName} in category ${categoryName}`);
+            await Action.findByIdAndUpdate(existingAction._id, actionPayload, { returnDocument: 'after' });
+            console.log(`Updated existing Action: ${actionName} in category ${categoryName}`);
           }
         }
       }
