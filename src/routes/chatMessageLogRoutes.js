@@ -4,6 +4,6 @@ const chatMessageLogController = require('../controllers/ChatMessageLogControlle
 
 router.get('/', chatMessageLogController.getLogsBySession.bind(chatMessageLogController));
 router.get('/message/:messageId', chatMessageLogController.getLogsByMessageId.bind(chatMessageLogController));
-router.get('/:id', chatMessageLogController.getById.bind(chatMessageLogController));
+router.get('/:id', chatMessageLogController.getLogById.bind(chatMessageLogController));
 
 module.exports = router;

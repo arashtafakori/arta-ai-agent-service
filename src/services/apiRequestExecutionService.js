@@ -1,5 +1,5 @@
 const axios = require('axios');
-const ChatMessageLog = require('../models/ChatMessageLog');
+const ApiLog = require('../models/ApiLog');
 const { resolveInRefApiDefinition } = require('../utils/inRefApiResolver');
 
 function asObject(value) {
@@ -129,7 +129,8 @@ class ApiRequestExecutionService {
     const setup = asObject(
       node?.properties?.apiRequest?.configuration?.setup
     );
-    const parsed = parseEndpointDefinition(setup);
+    const resolvedSetup = resolveInRefApiDefinition(setup, { actionSetup, hostNodeId, hostNodePath });
+    const parsed = parseEndpointDefinition(asObject(resolvedSetup));
     if (!parsed.baseUrl) {
       throw new Error('Api Request baseUrl is required');
     }
@@ -182,19 +183,17 @@ class ApiRequestExecutionService {
       expectedStatusCode: effectiveExpectedStatusCode,
     };
 
-    const requestLog = await ChatMessageLog.create({
-      chatSessionId: chatSessionId || 'none',
-      messageId: messageId || undefined,
+    const requestLog = await ApiLog.create({
+      sessionId: chatSessionId || 'none',
       userId: userId || undefined,
-      providerId: 'api_request',
-      providerName,
-      modelId: endpointName,
-      modelName: endpointName,
-      modelVersion,
-      userMessage: `${method} ${url}`,
+      url,
       messageType: 'Request',
+      message: `${method} ${url}`,
       isSuccessful: true,
+      executionDurationMs: 0,
       rawBodyRequest: stringifySafe(requestPayloadForLog),
+      serviceName: providerName,
+      endpointName: modelVersion === 'REST' ? endpointName : `${endpointName} (${modelVersion})`,
     });
 
     try {
@@ -215,21 +214,16 @@ class ApiRequestExecutionService {
         : response.status === effectiveExpectedStatusCode;
       const responseText = stringifySafe(response.data);
 
-      await ChatMessageLog.create({
-        chatSessionId: chatSessionId || 'none',
+      await ApiLog.create({
+        sessionId: chatSessionId || 'none',
         userId: userId || undefined,
-        providerId: 'api_request',
-        providerName,
-        modelId: endpointName,
-        modelName: endpointName,
-        modelVersion,
+        url,
         messageType: 'Response',
         parentLogId: requestLog._id,
-        chatMessageLogRefId: requestLog._id,
+        apiLogRefId: requestLog._id,
         isSuccessful: statusMatches,
-        resultContent: responseText,
-        errorMessage: statusMatches
-          ? undefined
+        message: statusMatches
+          ? responseText
           : `Expected status ${effectiveExpectedStatusCode}, but got ${response.status}`,
         executionDurationMs: duration,
         rawBodyRequest: stringifySafe(requestPayloadForLog),
@@ -238,6 +232,8 @@ class ApiRequestExecutionService {
           headers: response.headers,
           data: response.data,
         }),
+        serviceName: providerName,
+        endpointName: modelVersion === 'REST' ? endpointName : `${endpointName} (${modelVersion})`,
       });
 
       if (!statusMatches) {
@@ -251,22 +247,19 @@ class ApiRequestExecutionService {
     } catch (error) {
       const duration = Date.now() - startTime;
       const errorMessage = error?.message || 'Api request failed';
-      await ChatMessageLog.create({
-        chatSessionId: chatSessionId || 'none',
+      await ApiLog.create({
+        sessionId: chatSessionId || 'none',
         userId: userId || undefined,
-        providerId: 'api_request',
-        providerName,
-        modelId: endpointName,
-        modelName: endpointName,
-        modelVersion,
+        url,
         messageType: 'Response',
         parentLogId: requestLog._id,
-        chatMessageLogRefId: requestLog._id,
+        apiLogRefId: requestLog._id,
         isSuccessful: false,
-        resultContent: undefined,
-        errorMessage,
+        message: errorMessage,
         executionDurationMs: duration,
         rawBodyRequest: stringifySafe(requestPayloadForLog),
+        serviceName: providerName,
+        endpointName: modelVersion === 'REST' ? endpointName : `${endpointName} (${modelVersion})`,
       });
       throw error;
     }
