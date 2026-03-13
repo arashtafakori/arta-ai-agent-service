@@ -6,6 +6,7 @@ const ChatConversation = require('../models/ChatConversation');
 const Action = require('../models/Action');
 const { profileToMarkdown } = require('../utils/profileToMarkdown');
 const { resolveInRefPrompt } = require('../utils/inRefPromptResolver');
+const apiRequestExecutionService = require('../services/apiRequestExecutionService');
 
 function parseSetup(setupStr) {
   if (!setupStr || typeof setupStr !== 'string') return {};
@@ -25,6 +26,32 @@ function parseActionNodeIdFromChatMode(chatMode) {
 
 function escapeRegExp(value) {
   return String(value || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function findNodeById(actionSetup, nodeId) {
+  if (!actionSetup || !nodeId) return null;
+  const rootElements = Array.isArray(actionSetup.elements)
+    ? actionSetup.elements
+    : (Array.isArray(actionSetup.nodes) ? actionSetup.nodes : []);
+
+  function walk(node) {
+    if (!node || typeof node !== 'object') return null;
+    if (String(node.id || '') === String(nodeId)) return node;
+    const children = Array.isArray(node.nodes)
+      ? node.nodes
+      : (Array.isArray(node.children) ? node.children : []);
+    for (const child of children) {
+      const found = walk(child);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  for (const root of rootElements) {
+    const found = walk(root);
+    if (found) return found;
+  }
+  return null;
 }
 
 async function resolveActionSetupFallback({ explicitActionSetup, setupFromChat, chatMode, hostNodeId }) {
@@ -130,10 +157,6 @@ class ChatController {
 
   async chat(req, res) {
     const { prompt, chatId, chatSessionId, messageId, actionSetup: actionSetupPayload, actionNodeId, actionNodePath } = req.body;
-
-    if (!prompt) {
-      return res.error('ValidationError', 'Prompt is required', 400);
-    }
     if (!chatId) {
       return res.error('ValidationError', 'Chat ID is required', 400);
     }
@@ -147,12 +170,42 @@ class ChatController {
       const providerId = setup.providerId;
       const modelId = setup.modelId;
       const hostNodeId = actionNodeId ?? setup.actionNodeId ?? parseActionNodeIdFromChatMode(chat.chatMode);
+      const explicitActionSetup = actionSetupPayload && typeof actionSetupPayload === 'object'
+        ? actionSetupPayload
+        : (typeof actionSetupPayload === 'string' ? parseSetup(actionSetupPayload) : null);
       const actionSetup = await resolveActionSetupFallback({
         explicitActionSetup: actionSetupPayload,
         setupFromChat: setup.actionSetup ?? setup.workflowSetup ?? setup.action?.setup ?? setup.setup ?? null,
         chatMode: chat.chatMode,
         hostNodeId,
       });
+
+      const hostNode = findNodeById(actionSetup, hostNodeId);
+      const functionality = String(hostNode?.functionality || '').toLowerCase();
+      const isApiRequestNode = functionality === 'api_request';
+      if (!isApiRequestNode && !prompt) {
+        return res.error('ValidationError', 'Prompt is required', 400);
+      }
+
+      if (isApiRequestNode) {
+        if (!explicitActionSetup || !findNodeById(explicitActionSetup, hostNodeId)) {
+          return res.error(
+            'ValidationError',
+            'Api Request run requires actionSetup from frontend node properties',
+            400
+          );
+        }
+        const response = await apiRequestExecutionService.run({
+          actionSetup: explicitActionSetup,
+          hostNodeId,
+          hostNodePath: actionNodePath ?? setup.actionNodePath ?? null,
+          chatSessionId,
+          userId,
+          messageId,
+        });
+        return res.success(response);
+      }
+
       const resolvedPrompt = resolveInRefPrompt(prompt, {
         actionSetup,
         hostNodeId,
