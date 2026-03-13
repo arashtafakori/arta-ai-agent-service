@@ -3,7 +3,9 @@ const Chat = require('../models/Chat');
 const AiProvider = require('../models/AiProvider');
 const ChatOption = require('../models/ChatOption');
 const ChatConversation = require('../models/ChatConversation');
+const Action = require('../models/Action');
 const { profileToMarkdown } = require('../utils/profileToMarkdown');
+const { resolveInRefPrompt } = require('../utils/inRefPromptResolver');
 
 function parseSetup(setupStr) {
   if (!setupStr || typeof setupStr !== 'string') return {};
@@ -12,6 +14,28 @@ function parseSetup(setupStr) {
   } catch {
     return {};
   }
+}
+
+function parseActionNodeIdFromChatMode(chatMode) {
+  const text = String(chatMode || '').trim();
+  if (!text.toLowerCase().startsWith('action_run_')) return null;
+  const nodeId = text.slice('action_run_'.length).trim();
+  return nodeId || null;
+}
+
+function escapeRegExp(value) {
+  return String(value || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+async function resolveActionSetupFallback({ explicitActionSetup, setupFromChat, chatMode, hostNodeId }) {
+  if (explicitActionSetup) return explicitActionSetup;
+  if (setupFromChat) return setupFromChat;
+  const nodeId = hostNodeId || parseActionNodeIdFromChatMode(chatMode);
+  if (!nodeId) return null;
+  const regex = new RegExp(`"id"\\s*:\\s*"${escapeRegExp(nodeId)}"`);
+  const action = await Action.findOne({ setup: { $regex: regex } }).select({ setup: 1 });
+  if (!action?.setup) return null;
+  return parseSetup(action.setup);
 }
 
 /** Derive chatOptionId from setup.chatOption (chatOption has chatOptionId). */
@@ -105,7 +129,7 @@ class ChatController {
   }
 
   async chat(req, res) {
-    const { prompt, chatId, chatSessionId, messageId } = req.body;
+    const { prompt, chatId, chatSessionId, messageId, actionSetup: actionSetupPayload, actionNodeId, actionNodePath } = req.body;
 
     if (!prompt) {
       return res.error('ValidationError', 'Prompt is required', 400);
@@ -122,6 +146,18 @@ class ChatController {
       const setup = parseSetup(chat.setup);
       const providerId = setup.providerId;
       const modelId = setup.modelId;
+      const hostNodeId = actionNodeId ?? setup.actionNodeId ?? parseActionNodeIdFromChatMode(chat.chatMode);
+      const actionSetup = await resolveActionSetupFallback({
+        explicitActionSetup: actionSetupPayload,
+        setupFromChat: setup.actionSetup ?? setup.workflowSetup ?? setup.action?.setup ?? setup.setup ?? null,
+        chatMode: chat.chatMode,
+        hostNodeId,
+      });
+      const resolvedPrompt = resolveInRefPrompt(prompt, {
+        actionSetup,
+        hostNodeId,
+        hostNodePath: actionNodePath ?? setup.actionNodePath ?? null,
+      });
       let chatOption = {};
       let chatConversationPreview = '';
 
@@ -140,7 +176,7 @@ class ChatController {
       const response = await aiChatService.chatAsync({
         aiProviderId: providerId || 'gemini',
         modelId: modelId || undefined,
-        prompt,
+        prompt: resolvedPrompt,
         chatSessionId,
         userId,
         messageId,
