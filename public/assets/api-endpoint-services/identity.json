@@ -28,7 +28,9 @@
           "ResponseMapping": {
             "accessToken": "",
             "refreshToken": "",
-            "userEmail": ""
+            "user": {
+              "email": ""
+            }
           }
         },
         "Configuration": { "Timeout": 10000 }
