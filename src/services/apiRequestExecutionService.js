@@ -1,3 +1,4 @@
+const fs = require('fs');
 const axios = require('axios');
 const ApiLog = require('../models/ApiLog');
 const { resolveInRefApiDefinition } = require('../utils/inRefApiResolver');
@@ -111,6 +112,65 @@ function stringifySafe(value) {
   }
 }
 
+function isRunningInsideContainer() {
+  if (String(process.env.DOCKER_CONTAINER || '').toLowerCase() === 'true') {
+    return true;
+  }
+  try {
+    return fs.existsSync('/.dockerenv');
+  } catch {
+    return false;
+  }
+}
+
+function resolveReachableUrl(rawUrl) {
+  try {
+    const parsedUrl = new URL(rawUrl);
+    if (!isRunningInsideContainer()) {
+      return rawUrl;
+    }
+    if (['localhost', '127.0.0.1', '::1'].includes(parsedUrl.hostname)) {
+      parsedUrl.hostname = 'host.docker.internal';
+      return parsedUrl.toString();
+    }
+    return rawUrl;
+  } catch {
+    return rawUrl;
+  }
+}
+
+function buildApiErrorDetails(error) {
+  const response = error?.response;
+  const responseData = response?.data;
+  const responseStatus = response?.status;
+  const code = error?.code;
+
+  const responseMessage = typeof responseData === 'string'
+    ? responseData
+    : (responseData && typeof responseData.message === 'string'
+      ? responseData.message
+      : null);
+  const errorMessage = typeof error?.message === 'string' && error.message.trim()
+    ? error.message
+    : null;
+
+  const message = responseMessage
+    || errorMessage
+    || (responseStatus ? `Request failed with status ${responseStatus}` : null)
+    || (code ? `Request failed with code ${code}` : null)
+    || 'Api request failed';
+
+  const rawBodyResponse = response
+    ? stringifySafe({
+      status: response.status,
+      headers: response.headers,
+      data: response.data,
+    })
+    : null;
+
+  return { message, rawBodyResponse };
+}
+
 class ApiRequestExecutionService {
   async run({
     actionSetup,
@@ -171,11 +231,13 @@ class ApiRequestExecutionService {
     const modelVersion = String(parsed.apiEndpoint.type || 'REST');
     const baseUrl = parsed.baseUrl.replace(/\/+$/, '');
     const endpointPath = path.startsWith('/') ? path : `/${path}`;
-    const url = `${baseUrl}${endpointPath}`;
+    const rawUrl = `${baseUrl}${endpointPath}`;
+    const url = resolveReachableUrl(rawUrl);
 
     const requestPayloadForLog = {
       method,
       url,
+      ...(url !== rawUrl ? { configuredUrl: rawUrl } : {}),
       headers,
       query,
       body,
@@ -246,7 +308,7 @@ class ApiRequestExecutionService {
       };
     } catch (error) {
       const duration = Date.now() - startTime;
-      const errorMessage = error?.message || 'Api request failed';
+      const { message: errorMessage, rawBodyResponse } = buildApiErrorDetails(error);
       await ApiLog.create({
         sessionId: chatSessionId || 'none',
         userId: userId || undefined,
@@ -258,6 +320,7 @@ class ApiRequestExecutionService {
         message: errorMessage,
         executionDurationMs: duration,
         rawBodyRequest: stringifySafe(requestPayloadForLog),
+        rawBodyResponse: rawBodyResponse || undefined,
         serviceName: providerName,
         endpointName: modelVersion === 'REST' ? endpointName : `${endpointName} (${modelVersion})`,
       });
