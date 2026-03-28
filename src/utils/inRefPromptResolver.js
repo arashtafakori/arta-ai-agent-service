@@ -1,4 +1,7 @@
 const IN_REF_REGEX = /\{\{in-ref:(?:([^:}]+):)?([^}|]+)(?:\|([^|}]+)\|([^}]+))?\}\}/g;
+const RESOLVABLE_PROMPT_TYPES = new Set(['integer', 'float', 'bool', 'string', 'datetime']);
+const PARAMETER_REFERENCE_LOGIC_TEXT = 'When encountering a parameter reference ({{in-ref:Key}}) within the user content, do not replace or overwrite the text. Instead, treat these references as pointers to the corresponding values defined in the "## Parameters References Values" section. Use these mapped values to inform your analysis and execution while keeping the original reference tags intact.';
+const LONG_STRING_REFERENCE_WORD_THRESHOLD = 10;
 
 function safeParseJson(value) {
   if (value == null) return null;
@@ -94,6 +97,7 @@ function buildLookup(elements) {
             parameterId: parameter.id ? String(parameter.id) : null,
             value: parameter.value,
             bindTo: parameter.bindTo,
+            dataType: parameter.dataType ?? parameter.DataType ?? null,
           }
         );
       }
@@ -118,41 +122,169 @@ function buildLookup(elements) {
 }
 
 function resolveBoundValue(entry, lookup) {
-  if (!entry) return '';
+  const resolved = resolveBoundEntry(entry, lookup);
+  if (!resolved) return '';
+  return valueToText(resolved.value);
+}
+
+function resolveBoundEntry(entry, lookup) {
+  if (!entry) return null;
   const visited = new Set();
   let cursor = entry;
 
   while (cursor) {
     const cursorKey = normalizeKey(`${cursor.nodePath}:${cursor.parameterName}`);
     if (visited.has(cursorKey)) {
-      return '';
+      return null;
     }
     visited.add(cursorKey);
 
     const bindTo = String(cursor.bindTo || '').trim();
     if (!bindTo) {
-      return valueToText(cursor.value);
+      return cursor;
     }
 
     const parsedRef = parseRefPath(bindTo);
-    if (!parsedRef) return '';
+    if (!parsedRef) return null;
     const next = lookup.byPath.get(
       normalizeKey(`${parsedRef.nodePath}:${parsedRef.parameterName}`)
     );
-    if (!next) return '';
+    if (!next) return null;
     cursor = next;
   }
-  return '';
+  return null;
 }
 
-function resolveInRefPrompt(prompt, { actionSetup, hostNodeId = null, hostNodePath = null } = {}) {
+function normalizeDataType(dataType) {
+  const normalized = String(dataType || '').trim().toLowerCase().replace(/\s+/g, '_');
+  if (normalized === 'number') return 'float';
+  if (normalized === 'boolean') return 'bool';
+  if (normalized === 'booltype') return 'bool';
+  if (normalized === 'date_time') return 'datetime';
+  return normalized;
+}
+
+function parseObjectValue(value) {
+  if (value == null) return null;
+  if (Array.isArray(value)) return value;
+  if (typeof value === 'object') return value;
+  if (typeof value === 'string') {
+    const parsed = safeParseJson(value);
+    if (parsed && typeof parsed === 'object') {
+      return parsed;
+    }
+  }
+  return null;
+}
+
+function hasMoreThanThresholdWords(text, threshold) {
+  if (typeof text !== 'string') return false;
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  return words.length > threshold;
+}
+
+function buildParameterReferenceSections(valuesMap) {
+  const payload = {};
+  for (const [key, value] of valuesMap.entries()) {
+    payload[key] = value;
+  }
+
+  const valuesJson = JSON.stringify(payload, null, 2);
+  return [
+    '## Parameter Reference Logic',
+    PARAMETER_REFERENCE_LOGIC_TEXT,
+    '',
+    '## Parameters References Values',
+    valuesJson,
+  ].join('\n');
+}
+
+function splitPromptParts(prompt) {
+  const text = typeof prompt === 'string' ? prompt : '';
+  const systemHeadingRegex = /^#{1,6}\s*system\b.*$/im;
+  const userHeadingRegex = /^#{1,6}\s*user\b.*$/im;
+  const systemMatch = systemHeadingRegex.exec(text);
+  const userMatch = userHeadingRegex.exec(text);
+
+  if (!systemMatch && !userMatch) {
+    return {
+      systemContent: '',
+      userContent: text,
+      hasStructuredSections: false,
+    };
+  }
+
+  if (systemMatch && userMatch) {
+    if (systemMatch.index <= userMatch.index) {
+      const systemStart = systemMatch.index + systemMatch[0].length;
+      const systemContent = text.slice(systemStart, userMatch.index).trim();
+      const userContent = text.slice(userMatch.index + userMatch[0].length).trim();
+      return {
+        systemContent,
+        userContent,
+        hasStructuredSections: true,
+      };
+    }
+
+    const userStart = userMatch.index + userMatch[0].length;
+    const userContent = text.slice(userStart, systemMatch.index).trim();
+    const systemContent = text.slice(systemMatch.index + systemMatch[0].length).trim();
+    return {
+      systemContent,
+      userContent,
+      hasStructuredSections: true,
+    };
+  }
+
+  if (systemMatch) {
+    return {
+      systemContent: text.slice(systemMatch.index + systemMatch[0].length).trim(),
+      userContent: '',
+      hasStructuredSections: true,
+    };
+  }
+
+  return {
+    systemContent: '',
+    userContent: text.slice(userMatch.index + userMatch[0].length).trim(),
+    hasStructuredSections: true,
+  };
+}
+
+function combinePromptParts({ systemContent, userContent, hasStructuredSections }) {
+  const systemText = String(systemContent || '').trim();
+  const userText = String(userContent || '').trim();
+
+  if (hasStructuredSections || systemText) {
+    if (systemText && userText) {
+      return `## System\n${systemText}\n\n## User\n${userText}`;
+    }
+    if (systemText) {
+      return `## System\n${systemText}`;
+    }
+    return `## User\n${userText}`;
+  }
+
+  return userText;
+}
+
+function resolveInRefPromptParts(prompt, { actionSetup, hostNodeId = null, hostNodePath = null } = {}) {
   if (typeof prompt !== 'string' || !prompt.includes('{{in-ref:')) {
-    return prompt;
+    const promptParts = splitPromptParts(prompt);
+    return {
+      ...promptParts,
+      prompt: combinePromptParts(promptParts),
+    };
   }
 
   const elements = extractElements(actionSetup);
   if (elements.length === 0) {
-    return prompt.replace(IN_REF_REGEX, '');
+    const stripped = prompt.replace(IN_REF_REGEX, '');
+    const promptParts = splitPromptParts(stripped);
+    return {
+      ...promptParts,
+      prompt: combinePromptParts(promptParts),
+    };
   }
 
   const lookup = buildLookup(elements);
@@ -161,7 +293,8 @@ function resolveInRefPrompt(prompt, { actionSetup, hostNodeId = null, hostNodePa
       ? hostNodePath.trim()
       : (hostNodeId ? lookup.byNodeIdPath.get(String(hostNodeId)) : null);
 
-  return prompt.replace(IN_REF_REGEX, (match, nodeRefGroup, parameterNameGroup) => {
+  const objectReferenceValues = new Map();
+  const resolvedPrompt = prompt.replace(IN_REF_REGEX, (match, nodeRefGroup, parameterNameGroup) => {
     const parameterName = String(parameterNameGroup || '').trim();
     if (!parameterName) return '';
 
@@ -174,10 +307,63 @@ function resolveInRefPrompt(prompt, { actionSetup, hostNodeId = null, hostNodePa
     );
     if (!entry) return '';
 
+    const resolvedEntry = resolveBoundEntry(entry, lookup);
+    if (!resolvedEntry) return '';
+
+    const dataType = normalizeDataType(resolvedEntry.dataType);
+    const shouldResolveAsReference =
+      dataType === 'object'
+      || (
+        dataType === 'string'
+        && typeof resolvedEntry.value === 'string'
+        && hasMoreThanThresholdWords(resolvedEntry.value, LONG_STRING_REFERENCE_WORD_THRESHOLD)
+      );
+
+    if (shouldResolveAsReference) {
+      if (dataType === 'string') {
+        objectReferenceValues.set(`${nodePath}:${parameterName}`, resolvedEntry.value);
+        return match;
+      }
+
+      const parsedObjectValue = parseObjectValue(resolvedEntry.value);
+      if (parsedObjectValue == null) return '';
+      objectReferenceValues.set(`${nodePath}:${parameterName}`, parsedObjectValue);
+      return match;
+    }
+
+    if (!dataType || RESOLVABLE_PROMPT_TYPES.has(dataType)) {
+      return valueToText(resolvedEntry.value);
+    }
+
     return resolveBoundValue(entry, lookup);
   });
+
+  const promptParts = splitPromptParts(resolvedPrompt);
+  let systemContent = promptParts.systemContent;
+  if (objectReferenceValues.size > 0) {
+    const sectionsText = buildParameterReferenceSections(objectReferenceValues);
+    systemContent = systemContent
+      ? `${systemContent.trim()}\n\n${sectionsText}`
+      : sectionsText;
+  }
+
+  const resolvedParts = {
+    systemContent: systemContent.trim(),
+    userContent: promptParts.userContent,
+    hasStructuredSections: promptParts.hasStructuredSections,
+  };
+
+  return {
+    ...resolvedParts,
+    prompt: combinePromptParts(resolvedParts),
+  };
+}
+
+function resolveInRefPrompt(prompt, options = {}) {
+  return resolveInRefPromptParts(prompt, options).prompt;
 }
 
 module.exports = {
   resolveInRefPrompt,
+  resolveInRefPromptParts,
 };

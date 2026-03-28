@@ -5,7 +5,7 @@ const ChatOption = require('../models/ChatOption');
 const ChatConversation = require('../models/ChatConversation');
 const Action = require('../models/Action');
 const { profileToMarkdown } = require('../utils/profileToMarkdown');
-const { resolveInRefPrompt } = require('../utils/inRefPromptResolver');
+const { resolveInRefPromptParts } = require('../utils/inRefPromptResolver');
 const apiRequestExecutionService = require('../services/apiRequestExecutionService');
 
 function parseSetup(setupStr) {
@@ -206,7 +206,7 @@ class ChatController {
         return res.success(response);
       }
 
-      const resolvedPrompt = resolveInRefPrompt(prompt, {
+      const resolvedPromptParts = resolveInRefPromptParts(prompt, {
         actionSetup,
         hostNodeId,
         hostNodePath: actionNodePath ?? setup.actionNodePath ?? null,
@@ -229,7 +229,8 @@ class ChatController {
       const response = await aiChatService.chatAsync({
         aiProviderId: providerId || 'gemini',
         modelId: modelId || undefined,
-        prompt: resolvedPrompt,
+        prompt: resolvedPromptParts.userContent,
+        systemMessage: resolvedPromptParts.systemContent,
         chatSessionId,
         userId,
         messageId,
