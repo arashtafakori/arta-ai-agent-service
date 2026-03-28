@@ -2,6 +2,7 @@ const GenericController = require('./GenericController');
 const ActionCategory = require('../models/ActionCategory');
 const Action = require('../models/Action');
 const ActionActivity = require('../models/ActionActivity');
+const { normalizeActionSetupParameterDataTypes } = require('../utils/normalizeActionSetupParameterDataTypes');
 
 class ActionCategoryController extends GenericController {
   constructor() {
@@ -26,7 +27,9 @@ class ActionCategoryController extends GenericController {
       const parsed = setup ? (typeof setup === 'string' ? JSON.parse(setup) : setup) : {};
       const elements = parsed.elements ?? (nodes ? (typeof nodes === 'string' ? JSON.parse(nodes) : nodes) : null) ?? (objects ? (typeof objects === 'string' ? JSON.parse(objects) : objects) : null) ?? [];
       const layoutData = parsed.layouts ?? layouts ?? {};
-      const setupStr = JSON.stringify({ elements, layouts: layoutData });
+      const setupStr = JSON.stringify(
+        normalizeActionSetupParameterDataTypes({ elements, layouts: layoutData })
+      );
       const action = await Action.create({
         actionCategoryId,
         name,
@@ -50,10 +53,10 @@ class ActionCategoryController extends GenericController {
       const existing = await Action.findById(actionId);
       const current = existing?.setup ? JSON.parse(existing.setup) : (existing?.objects != null || existing?.layouts != null ? { elements: existing.objects ? (typeof existing.objects === 'string' ? JSON.parse(existing.objects) : existing.objects) : [], layouts: existing.layouts ? (typeof existing.layouts === 'string' ? JSON.parse(existing.layouts) : existing.layouts) : {} } : { elements: [], layouts: {} });
       if (elements !== undefined || layoutData !== undefined) {
-        updateData.setup = JSON.stringify({
+        updateData.setup = JSON.stringify(normalizeActionSetupParameterDataTypes({
           elements: elements ?? current.elements ?? [],
           layouts: layoutData ?? current.layouts ?? {}
-        });
+        }));
       }
       const action = await Action.findByIdAndUpdate(actionId, updateData, { returnDocument: 'after' });
       if (!action) return res.error('NotFound', 'Action not found', 404);

@@ -7,6 +7,7 @@ const ActionCategory = require('../models/ActionCategory');
 const Action = require('../models/Action');
 const ApiService = require('../models/ApiService');
 const ApiEndpoint = require('../models/ApiEndpoint');
+const { normalizeActionSetupParameterDataTypes } = require('../utils/normalizeActionSetupParameterDataTypes');
 
 class SeederService {
   async seed(profileName = 'default') {
@@ -162,7 +163,9 @@ class SeederService {
 
           const actionPayload = {
             builtIn: actionSeed.builtIn ?? category.builtIn ?? true,
-            setup: JSON.stringify({ elements, layouts })
+            setup: JSON.stringify(
+              normalizeActionSetupParameterDataTypes({ elements, layouts })
+            )
           };
 
           if (!existingAction) {

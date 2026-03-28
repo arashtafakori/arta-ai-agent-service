@@ -37,7 +37,17 @@ function parseRefPath(rawPath) {
 
 function valueToText(value) {
   if (value == null) return '';
-  if (typeof value === 'string') return value;
+  if (typeof value === 'string') {
+    const parsed = safeParseJson(value);
+    if (Array.isArray(parsed) || (parsed && typeof parsed === 'object')) {
+      try {
+        return JSON.stringify(parsed);
+      } catch {
+        return value;
+      }
+    }
+    return value;
+  }
   if (typeof value === 'number' || typeof value === 'boolean') return String(value);
   try {
     return JSON.stringify(value);
@@ -182,6 +192,15 @@ function resolveInRefApiDefinition(definition, { actionSetup, hostNodeId = null,
   if (definition == null) return definition;
 
   if (typeof definition === 'string') {
+    const parsed = safeParseJson(definition);
+    if (Array.isArray(parsed) || (parsed && typeof parsed === 'object')) {
+      const resolvedParsed = resolveInRefApiDefinition(parsed, { actionSetup, hostNodeId, hostNodePath });
+      try {
+        return JSON.stringify(resolvedParsed);
+      } catch {
+        return definition;
+      }
+    }
     return resolveInRefString(definition, { actionSetup, hostNodeId, hostNodePath });
   }
 
