@@ -54,6 +54,60 @@ function findNodeById(actionSetup, nodeId) {
   return null;
 }
 
+function parseParameterResponseValuesSection(content, outRefEntries = []) {
+  const text = String(content || '');
+  if (!text.trim() || !Array.isArray(outRefEntries) || outRefEntries.length === 0) {
+    return {};
+  }
+
+  const sectionMatch = text.match(/##\s*Parameter Response Values\s*([\s\S]*)$/i);
+  if (!sectionMatch) return {};
+  const rawSectionBody = String(sectionMatch[1] || '').trim();
+  if (!rawSectionBody) return {};
+
+  let parsed = null;
+  try {
+    parsed = JSON.parse(rawSectionBody);
+  } catch {
+    const firstBrace = rawSectionBody.indexOf('{');
+    const lastBrace = rawSectionBody.lastIndexOf('}');
+    if (firstBrace >= 0 && lastBrace > firstBrace) {
+      const candidate = rawSectionBody.slice(firstBrace, lastBrace + 1);
+      try {
+        parsed = JSON.parse(candidate);
+      } catch {
+        parsed = null;
+      }
+    }
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return {};
+  }
+
+  const byKey = new Map();
+  for (const [key, value] of Object.entries(parsed)) {
+    byKey.set(String(key || '').trim().toLowerCase(), value);
+  }
+
+  const result = {};
+  for (const entry of outRefEntries) {
+    const parameterName = String(entry?.parameterName || '').trim();
+    if (!parameterName) continue;
+    const internalBinding = String(entry?.internalBinding || '').trim();
+    const internalKey = internalBinding.toLowerCase();
+    const parameterKey = parameterName.toLowerCase();
+    if (internalKey && byKey.has(internalKey)) {
+      result[parameterName] = byKey.get(internalKey);
+      continue;
+    }
+    if (byKey.has(parameterKey)) {
+      result[parameterName] = byKey.get(parameterKey);
+    }
+  }
+
+  return result;
+}
+
 async function resolveActionSetupFallback({ explicitActionSetup, setupFromChat, chatMode, hostNodeId }) {
   if (explicitActionSetup) return explicitActionSetup;
   if (setupFromChat) return setupFromChat;
@@ -238,7 +292,15 @@ class ChatController {
         chatConversationPreview,
       });
 
-      res.success(response);
+      const parameterResponseValues = parseParameterResponseValuesSection(
+        response.content,
+        resolvedPromptParts.outRefEntries || []
+      );
+
+      res.success({
+        ...response,
+        parameterResponseValues,
+      });
     } catch (error) {
       res.error('ChatError', error.message, 500);
     }

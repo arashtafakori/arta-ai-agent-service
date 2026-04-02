@@ -1,6 +1,8 @@
 const IN_REF_REGEX = /\{\{in-ref:(?:([^:}]+):)?([^}|]+)(?:\|([^|}]+)\|([^}]+))?\}\}/g;
+const OUT_REF_REGEX = /\{\{out-ref:([A-Za-z_][A-Za-z0-9_]*)\}\}/g;
 const RESOLVABLE_PROMPT_TYPES = new Set(['integer', 'float', 'bool', 'string', 'datetime']);
 const PARAMETER_REFERENCE_LOGIC_TEXT = 'When encountering a parameter reference ({{in-ref:Key}}) within the user content, do not replace or overwrite the text. Instead, treat these references as pointers to the corresponding values defined in the "## Parameters References Values" section. Use these mapped values to inform your analysis and execution while keeping the original reference tags intact.';
+const PARAMETER_RESPONSE_LOGIC_TEXT = 'When a parameter marker such as {{out-ref:Key}} appears in the user content, keep the marker text exactly as written and infer its value from the user request context. Then append a "## Parameter Response Values" section at the end of your response and return the resolved values for those keys. Only include this section when at least one {{out-ref:Key}} marker exists.';
 const LONG_STRING_REFERENCE_WORD_THRESHOLD = 10;
 
 function safeParseJson(value) {
@@ -98,6 +100,7 @@ function buildLookup(elements) {
             value: parameter.value,
             bindTo: parameter.bindTo,
             dataType: parameter.dataType ?? parameter.DataType ?? null,
+            internalBinding: parameter.internalBinding ?? null,
           }
         );
       }
@@ -199,6 +202,62 @@ function buildParameterReferenceSections(valuesMap) {
   ].join('\n');
 }
 
+function toNullShape(value) {
+  if (Array.isArray(value)) {
+    return null;
+  }
+  if (value && typeof value === 'object') {
+    const output = {};
+    for (const [key, nestedValue] of Object.entries(value)) {
+      output[key] = toNullShape(nestedValue);
+    }
+    return output;
+  }
+  return null;
+}
+
+function collectOutRefEntries(text, { lookup, resolvedHostPath }) {
+  const sourceText = typeof text === 'string' ? text : '';
+  const byParameterLower = new Map();
+
+  for (const match of sourceText.matchAll(OUT_REF_REGEX)) {
+    const parameterName = String(match[1] || '').trim();
+    if (!parameterName) continue;
+    const lower = normalizeKey(parameterName);
+    if (byParameterLower.has(lower)) continue;
+
+    const entry = resolvedHostPath
+      ? lookup.byPath.get(normalizeKey(`${resolvedHostPath}:${parameterName}`))
+      : null;
+    byParameterLower.set(lower, {
+      parameterName,
+      internalBinding: entry?.internalBinding ? String(entry.internalBinding).trim() : null,
+      value: entry?.value,
+    });
+  }
+
+  return Array.from(byParameterLower.values());
+}
+
+function buildParameterResponseSections(outRefEntries) {
+  if (!Array.isArray(outRefEntries) || outRefEntries.length === 0) return '';
+
+  const responseStructure = {};
+  for (const entry of outRefEntries) {
+    const key = String(entry.internalBinding || entry.parameterName || '').trim();
+    if (!key) continue;
+    responseStructure[key] = toNullShape(entry.value);
+  }
+
+  return [
+    '## Parameter Response Logic',
+    PARAMETER_RESPONSE_LOGIC_TEXT,
+    '',
+    '## Parameters Response Structure',
+    JSON.stringify(responseStructure, null, 2),
+  ].join('\n');
+}
+
 function splitPromptParts(prompt) {
   const text = typeof prompt === 'string' ? prompt : '';
   const systemHeadingRegex = /^#{1,6}\s*system\b.*$/im;
@@ -269,21 +328,50 @@ function combinePromptParts({ systemContent, userContent, hasStructuredSections 
 }
 
 function resolveInRefPromptParts(prompt, { actionSetup, hostNodeId = null, hostNodePath = null } = {}) {
-  if (typeof prompt !== 'string' || !prompt.includes('{{in-ref:')) {
+  if (typeof prompt !== 'string') {
     const promptParts = splitPromptParts(prompt);
     return {
       ...promptParts,
+      outRefEntries: [],
+      prompt: combinePromptParts(promptParts),
+    };
+  }
+
+  const hasInRef = prompt.includes('{{in-ref:');
+  const hasOutRef = prompt.includes('{{out-ref:');
+  if (!hasInRef && !hasOutRef) {
+    const promptParts = splitPromptParts(prompt);
+    return {
+      ...promptParts,
+      outRefEntries: [],
       prompt: combinePromptParts(promptParts),
     };
   }
 
   const elements = extractElements(actionSetup);
   if (elements.length === 0) {
-    const stripped = prompt.replace(IN_REF_REGEX, '');
+    const stripped = hasInRef ? prompt.replace(IN_REF_REGEX, '') : prompt;
     const promptParts = splitPromptParts(stripped);
+    const outRefEntries = collectOutRefEntries(promptParts.userContent, {
+      lookup: { byPath: new Map() },
+      resolvedHostPath: null,
+    });
+    let systemContent = promptParts.systemContent;
+    if (outRefEntries.length > 0) {
+      const responseSectionsText = buildParameterResponseSections(outRefEntries);
+      systemContent = systemContent
+        ? `${systemContent.trim()}\n\n${responseSectionsText}`
+        : responseSectionsText;
+    }
+    const resolvedParts = {
+      systemContent: systemContent.trim(),
+      userContent: promptParts.userContent,
+      hasStructuredSections: promptParts.hasStructuredSections,
+    };
     return {
-      ...promptParts,
-      prompt: combinePromptParts(promptParts),
+      ...resolvedParts,
+      outRefEntries,
+      prompt: combinePromptParts(resolvedParts),
     };
   }
 
@@ -339,12 +427,22 @@ function resolveInRefPromptParts(prompt, { actionSetup, hostNodeId = null, hostN
   });
 
   const promptParts = splitPromptParts(resolvedPrompt);
+  const outRefEntries = collectOutRefEntries(promptParts.userContent, {
+    lookup,
+    resolvedHostPath,
+  });
   let systemContent = promptParts.systemContent;
   if (objectReferenceValues.size > 0) {
     const sectionsText = buildParameterReferenceSections(objectReferenceValues);
     systemContent = systemContent
       ? `${systemContent.trim()}\n\n${sectionsText}`
       : sectionsText;
+  }
+  if (outRefEntries.length > 0) {
+    const responseSectionsText = buildParameterResponseSections(outRefEntries);
+    systemContent = systemContent
+      ? `${systemContent.trim()}\n\n${responseSectionsText}`
+      : responseSectionsText;
   }
 
   const resolvedParts = {
@@ -355,6 +453,7 @@ function resolveInRefPromptParts(prompt, { actionSetup, hostNodeId = null, hostN
 
   return {
     ...resolvedParts,
+    outRefEntries,
     prompt: combinePromptParts(resolvedParts),
   };
 }
