@@ -20,6 +20,7 @@ class ActionController extends GenericController {
 
   async createAction(req, res) {
     const { name, builtIn, setup, nodes, objects, layouts } = req.body;
+    const profile = req.headers['profile'] || req.headers['Profile'];
     try {
       const parsed = setup ? (typeof setup === 'string' ? JSON.parse(setup) : setup) : {};
       const elements = parsed.elements ?? (nodes ? (typeof nodes === 'string' ? JSON.parse(nodes) : nodes) : null) ?? (objects ? (typeof objects === 'string' ? JSON.parse(objects) : objects) : null) ?? [];
@@ -30,7 +31,8 @@ class ActionController extends GenericController {
       const action = await Action.create({
         name,
         builtIn,
-        setup: setupStr
+        setup: setupStr,
+        profile
       });
       res.success(action);
     } catch (error) {
@@ -41,11 +43,14 @@ class ActionController extends GenericController {
   async updateAction(req, res) {
     const { id } = req.params;
     const { name, builtIn, setup, nodes, objects, layouts } = req.body;
+    const profile = req.headers['profile'] || req.headers['Profile'];
     try {
       const parsed = setup ? (typeof setup === 'string' ? JSON.parse(setup) : setup) : {};
       const elements = parsed.elements ?? (nodes ? (typeof nodes === 'string' ? JSON.parse(nodes) : nodes) : null) ?? (objects ? (typeof objects === 'string' ? JSON.parse(objects) : objects) : null);
       const layoutData = parsed.layouts ?? layouts;
       const updateData = { name, builtIn };
+      if (profile) updateData.profile = profile;
+      
       const existing = await Action.findById(id);
       const current = existing?.setup ? JSON.parse(existing.setup) : (existing?.objects != null || existing?.layouts != null ? { elements: existing.objects ? (typeof existing.objects === 'string' ? JSON.parse(existing.objects) : existing.objects) : [], layouts: existing.layouts ? (typeof existing.layouts === 'string' ? JSON.parse(existing.layouts) : existing.layouts) : {} } : { elements: [], layouts: {} });
       if (elements !== undefined || layoutData !== undefined) {

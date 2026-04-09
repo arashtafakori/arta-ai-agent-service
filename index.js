@@ -66,6 +66,7 @@ app.use('/api/v1/chat-options', require('./src/routes/chatOptionRoutes.js'));
 app.use('/api/v1/chat-conversations', require('./src/routes/chatConversationRoutes.js'));
 app.use('/api/v1/constraints', require('./src/routes/constraintsRoutes.js'));
 app.use('/api/v1/ai-providers', require('./src/routes/aiProviderRoutes.js'));
+app.use('/api/v1/action-tags', require('./src/routes/actionTagRoutes.js'));
 app.use('/api/Action', require('./src/routes/actionRoutes.js'));
 app.use('/api/actions', require('./src/routes/actionRoutes.js')); // frontend compatibility
 app.use('/api/ActionActivities', require('./src/routes/actionActivitiesRoutes.js'));

@@ -7,6 +7,7 @@ const ActionSchema = new mongoose.Schema({
   name: { type: String, required: true },
   description: { type: String },
   setup: { type: String }, // JSON string: { elements: [...], layouts: {...} }
+  profile: { type: String },
 }, {
   timestamps: true,
   toJSON: {
