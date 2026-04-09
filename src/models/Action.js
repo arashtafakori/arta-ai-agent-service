@@ -3,7 +3,6 @@ const { nanoid } = require('nanoid');
 
 const ActionSchema = new mongoose.Schema({
   _id: { type: String, default: () => nanoid() },
-  actionCategoryId: { type: String, required: true },
   builtIn: { type: Boolean, default: false },
   name: { type: String, required: true },
   description: { type: String },

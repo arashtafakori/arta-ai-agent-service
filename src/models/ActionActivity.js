@@ -4,7 +4,6 @@ const { nanoid } = require('nanoid');
 const ActionActivitySchema = new mongoose.Schema({
   _id: { type: String, default: () => nanoid() },
   actionId: { type: String, required: true },
-  actionCategoryId: { type: String, required: true },
   userId: { type: String, required: true },
   status: { type: String, enum: ['Pending', 'Running', 'Paused', 'Stopped', 'Completed', 'Failed'], default: 'Pending' },
   setup: { type: String }, // JSON string

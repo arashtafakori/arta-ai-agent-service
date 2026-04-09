@@ -3,7 +3,6 @@ const path = require('path');
 const AiProvider = require('../models/AiProvider');
 const ChatOption = require('../models/ChatOption');
 const ChatConversation = require('../models/ChatConversation');
-const ActionCategory = require('../models/ActionCategory');
 const Action = require('../models/Action');
 const ApiService = require('../models/ApiService');
 const ApiEndpoint = require('../models/ApiEndpoint');
@@ -115,23 +114,10 @@ class SeederService {
         const raw = await fs.readFile(path.join(actionsDir, file), 'utf8');
         const json = JSON.parse(raw);
 
-        const categoryData = json['action-category'] || json;
-        const categoryName = (categoryData.name || json.name || categoryData.title || 'Default').toString().trim();
-
-        let category = await ActionCategory.findOne({ name: categoryName });
-        if (!category) {
-          category = await ActionCategory.create({
-            name: categoryName,
-            description: categoryData.description || json.description,
-            builtIn: categoryData.builtIn || json.builtIn || false
-          });
-          console.log(`Created Action Category: ${categoryName}`);
-        }
-
         const actions = json.actions || json.objects || (json.setup ? [json.setup] : []);
         for (const actionSeed of actions) {
           const actionName = actionSeed.name || 'Default';
-          const existingAction = await Action.findOne({ name: actionName, actionCategoryId: category._id });
+          const existingAction = await Action.findOne({ name: actionName });
 
           let elements = actionSeed.nodes || actionSeed.objects || actionSeed.setup?.elements || [];
           elements = Array.isArray(elements) ? elements : (elements != null ? [elements] : []);
@@ -162,7 +148,7 @@ class SeederService {
           }
 
           const actionPayload = {
-            builtIn: actionSeed.builtIn ?? category.builtIn ?? true,
+            builtIn: actionSeed.builtIn ?? true,
             setup: JSON.stringify(
               normalizeActionSetupParameterDataTypes({ elements, layouts })
             )
@@ -170,14 +156,13 @@ class SeederService {
 
           if (!existingAction) {
             await Action.create({
-              actionCategoryId: category._id,
               name: actionName,
               ...actionPayload
             });
-            console.log(`Seeded Action: ${actionName} in category ${categoryName}`);
+            console.log(`Seeded Action: ${actionName}`);
           } else {
             await Action.findByIdAndUpdate(existingAction._id, actionPayload, { returnDocument: 'after' });
-            console.log(`Updated existing Action: ${actionName} in category ${categoryName}`);
+            console.log(`Updated existing Action: ${actionName}`);
           }
         }
       }
@@ -198,20 +183,9 @@ class SeederService {
       }
       if (files.length === 0) return;
 
-      let category = await ActionCategory.findOne({ name: 'API Services' });
-      if (!category) {
-        category = await ActionCategory.create({
-          name: 'API Services',
-          description: 'Built-in API services for Chronicle, Identity, Media, Talkingo, etc.',
-          builtIn: true
-        });
-        console.log('Created Action Category: API Services');
-      }
-
-      let action = await Action.findOne({ name: 'Built-in Services', actionCategoryId: category._id });
+      let action = await Action.findOne({ name: 'Built-in Services' });
       if (!action) {
         action = await Action.create({
-          actionCategoryId: category._id,
           name: 'Built-in Services',
           builtIn: true,
           setup: JSON.stringify({ elements: [], layouts: {} })

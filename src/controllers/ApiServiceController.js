@@ -1,7 +1,6 @@
 const GenericController = require('./GenericController');
 const ApiService = require('../models/ApiService');
 const Action = require('../models/Action');
-const ActionCategory = require('../models/ActionCategory');
 
 class ApiServiceController extends GenericController {
   constructor() {
@@ -13,10 +12,7 @@ class ApiServiceController extends GenericController {
     try {
       const services = await ApiService.find({ actionId });
 
-      const category = await ActionCategory.findOne({ name: 'API Services' });
-      const builtInAction = category
-        ? await Action.findOne({ name: 'Built-in Services', actionCategoryId: category._id })
-        : null;
+      const builtInAction = await Action.findOne({ name: 'Built-in Services' });
 
       if (builtInAction && builtInAction._id.toString() !== actionId) {
         const builtInServices = await ApiService.find({ actionId: builtInAction._id });

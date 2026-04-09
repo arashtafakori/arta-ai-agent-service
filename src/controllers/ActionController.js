@@ -1,19 +1,17 @@
 const GenericController = require('./GenericController');
-const ActionCategory = require('../models/ActionCategory');
 const Action = require('../models/Action');
 const ActionActivity = require('../models/ActionActivity');
 const { normalizeActionSetupParameterDataTypes } = require('../utils/normalizeActionSetupParameterDataTypes');
 
-class ActionCategoryController extends GenericController {
+class ActionController extends GenericController {
   constructor() {
-    super(ActionCategory);
+    super(Action);
   }
 
-  // Nested Actions
+  // Actions
   async listActions(req, res) {
-    const { actionCategoryId } = req.params;
     try {
-      const actions = await Action.find({ actionCategoryId });
+      const actions = await Action.find();
       res.success(actions);
     } catch (error) {
       res.error('DatabaseError', error.message, 500);
@@ -21,7 +19,6 @@ class ActionCategoryController extends GenericController {
   }
 
   async createAction(req, res) {
-    const { actionCategoryId } = req.params;
     const { name, builtIn, setup, nodes, objects, layouts } = req.body;
     try {
       const parsed = setup ? (typeof setup === 'string' ? JSON.parse(setup) : setup) : {};
@@ -31,7 +28,6 @@ class ActionCategoryController extends GenericController {
         normalizeActionSetupParameterDataTypes({ elements, layouts: layoutData })
       );
       const action = await Action.create({
-        actionCategoryId,
         name,
         builtIn,
         setup: setupStr
@@ -43,14 +39,14 @@ class ActionCategoryController extends GenericController {
   }
 
   async updateAction(req, res) {
-    const { actionId } = req.params;
+    const { id } = req.params;
     const { name, builtIn, setup, nodes, objects, layouts } = req.body;
     try {
       const parsed = setup ? (typeof setup === 'string' ? JSON.parse(setup) : setup) : {};
       const elements = parsed.elements ?? (nodes ? (typeof nodes === 'string' ? JSON.parse(nodes) : nodes) : null) ?? (objects ? (typeof objects === 'string' ? JSON.parse(objects) : objects) : null);
       const layoutData = parsed.layouts ?? layouts;
       const updateData = { name, builtIn };
-      const existing = await Action.findById(actionId);
+      const existing = await Action.findById(id);
       const current = existing?.setup ? JSON.parse(existing.setup) : (existing?.objects != null || existing?.layouts != null ? { elements: existing.objects ? (typeof existing.objects === 'string' ? JSON.parse(existing.objects) : existing.objects) : [], layouts: existing.layouts ? (typeof existing.layouts === 'string' ? JSON.parse(existing.layouts) : existing.layouts) : {} } : { elements: [], layouts: {} });
       if (elements !== undefined || layoutData !== undefined) {
         updateData.setup = JSON.stringify(normalizeActionSetupParameterDataTypes({
@@ -58,7 +54,7 @@ class ActionCategoryController extends GenericController {
           layouts: layoutData ?? current.layouts ?? {}
         }));
       }
-      const action = await Action.findByIdAndUpdate(actionId, updateData, { returnDocument: 'after' });
+      const action = await Action.findByIdAndUpdate(id, updateData, { returnDocument: 'after' });
       if (!action) return res.error('NotFound', 'Action not found', 404);
       res.success(action);
     } catch (error) {
@@ -67,11 +63,11 @@ class ActionCategoryController extends GenericController {
   }
 
   async deleteAction(req, res) {
-    const { actionId } = req.params;
+    const { id } = req.params;
     try {
-      const action = await Action.findByIdAndDelete(actionId);
+      const action = await Action.findByIdAndDelete(id);
       if (!action) return res.error('NotFound', 'Action not found', 404);
-      res.success({ id: actionId });
+      res.success({ id: id });
     } catch (error) {
       res.error('DatabaseError', error.message, 500);
     }
@@ -79,9 +75,8 @@ class ActionCategoryController extends GenericController {
 
   // Activities
   async listActivities(req, res) {
-    const { actionCategoryId } = req.params;
     try {
-      const activities = await ActionActivity.find({ actionCategoryId });
+      const activities = await ActionActivity.find();
       res.success(activities);
     } catch (error) {
       res.error('DatabaseError', error.message, 500);
@@ -89,16 +84,14 @@ class ActionCategoryController extends GenericController {
   }
 
   async createActivity(req, res) {
-    const { actionCategoryId } = req.params;
-    const { targetCycleCount, setup } = req.body;
+    const { targetCycleCount, setup, actionId } = req.body;
     const userId = req.user?.id || 'default-user';
     try {
       const activity = await ActionActivity.create({
-        actionCategoryId,
+        actionId: actionId || 'temporary',
         targetCycleCount,
         setup,
-        userId,
-        actionId: 'temporary' // This should be linked to an action if possible
+        userId
       });
       res.success(activity);
     } catch (error) {
@@ -107,4 +100,4 @@ class ActionCategoryController extends GenericController {
   }
 }
 
-module.exports = new ActionCategoryController();
+module.exports = new ActionController();
